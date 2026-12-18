@@ -14,7 +14,7 @@ internal sealed class TrayMenu : IDisposable
     private QuotaDisplayState _badge;
     private string _lastText = "BlessedLine";
 
-    public TrayMenu(Action open, Action mini, Action restore, Action exit)
+    public TrayMenu(Action open, Action mini, Action restore, Action clearPolicies, Action exit)
     {
         using var stream = System.Windows.Application.GetResourceStream(new Uri("Assets/BlessedLine.ico", UriKind.Relative)).Stream;
         using var icon = new System.Drawing.Icon(stream, 16, 16);
@@ -22,6 +22,7 @@ internal sealed class TrayMenu : IDisposable
         _menu.Items.Add(TextCatalog.Format("TrayOpen"), null, (_, _) => open());
         _menu.Items.Add(TextCatalog.Format("TrayMini"), null, (_, _) => mini());
         _menu.Items.Add(TextCatalog.Format("RestoreWifi"), null, (_, _) => restore());
+        _menu.Items.Add(TextCatalog.Format("ClearAllPolicies"), null, (_, _) => clearPolicies());
         _menu.Items.Add(new Forms.ToolStripSeparator());
         _menu.Items.Add(TextCatalog.Format("Exit"), null, (_, _) => exit());
         _icon = new Forms.NotifyIcon { Icon = _symbol, Text = "BlessedLine", ContextMenuStrip = _menu, Visible = true };
@@ -34,7 +35,8 @@ internal sealed class TrayMenu : IDisposable
         _menu.Items[0].Text = TextCatalog.Format("TrayOpen");
         _menu.Items[1].Text = TextCatalog.Format("TrayMini");
         _menu.Items[2].Text = TextCatalog.Format("RestoreWifi");
-        _menu.Items[4].Text = TextCatalog.Format("Exit");
+        _menu.Items[3].Text = TextCatalog.Format("ClearAllPolicies");
+        _menu.Items[5].Text = TextCatalog.Format("Exit");
     }
 
     public void Update(string down, string up, string remaining)
