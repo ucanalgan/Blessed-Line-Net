@@ -121,6 +121,16 @@
                                 <TextBox x:Name="WarningInput" Width="72" HorizontalAlignment="Right" MaxLength="16"
                                          AutomationProperties.Name="{DynamicResource L_WarningBeforeMb}"/>
                             </DockPanel>
+                            <DockPanel Margin="0,6,0,2">
+                                <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,8,0" Text="{DynamicResource L_QuotaPeriod}"/>
+                                <ComboBox x:Name="PeriodList" Width="120" HorizontalAlignment="Right" SelectionChanged="PeriodSelectionChanged"
+                                          AutomationProperties.Name="{DynamicResource L_QuotaPeriod}"/>
+                            </DockPanel>
+                            <DockPanel x:Name="ResetDayPanel" Margin="0,4,0,2" Visibility="Collapsed">
+                                <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,8,0" Text="{DynamicResource L_ResetDay}"/>
+                                <TextBox x:Name="ResetDayInput" Width="48" HorizontalAlignment="Right" MaxLength="2"
+                                         AutomationProperties.Name="{DynamicResource L_ResetDay}"/>
+                            </DockPanel>
                             <WrapPanel Margin="0,5,0,0">
                                 <Button x:Name="LowerButton" Content="−100 MB" Click="LowerLimit"/>
                                 <Button x:Name="ExtendButton" Content="+100 MB" Click="ExtendLimit" Margin="4,0,0,0"/>

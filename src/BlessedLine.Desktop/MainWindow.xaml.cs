@@ -147,6 +147,7 @@ public partial class MainWindow : Window
         NetworkChange.NetworkAddressChanged += NetworkChanged;
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += DisplaySettingsChanged;
         ApplyLayout(repositionMain: !_mini);
+        CheckCounterPeriods();
         SetCounterFields();
         RefreshAdapters();
         UpdatePing();
@@ -240,6 +241,7 @@ public partial class MainWindow : Window
 
     private void Sample()
     {
+        CheckCounterPeriods();
         if (++_ticks % 5 == 0 || Interlocked.Exchange(ref _networkChanged, 0) != 0 || _adapter is null)
             RefreshAdapters();
         if (_settings.WifiRecovery is null && _adapter is { } adapter)
@@ -391,7 +393,31 @@ public partial class MainWindow : Window
         LimitInput.Text = counter.LimitBytes is long limit
             ? (limit / 1_000_000m).ToString("0.######", TextCatalog.Culture)
             : "";
+        PeriodList.SelectedIndex = (int)counter.Period;
+        ResetDayInput.Text = Math.Clamp(counter.ResetDay, 1, 31).ToString(TextCatalog.Culture);
+        ResetDayPanel.Visibility = counter.Period == QuotaPeriod.Monthly ? Visibility.Visible : Visibility.Collapsed;
         UpdateQuota();
+    }
+
+    private void PeriodSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ResetDayPanel is null) return;
+        ResetDayPanel.Visibility = PeriodList.SelectedIndex == (int)QuotaPeriod.Monthly ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void CheckCounterPeriods()
+    {
+        var now = DateTimeOffset.Now;
+        var advanced = false;
+        foreach (var counter in _counters)
+        {
+            if (!counter.AdvancePeriod(now)) continue;
+            advanced = true;
+            if (_settings.WifiRecovery?.Counter == counter.Id) RestoreWifi();
+        }
+        if (!advanced) return;
+        UpdateQuota();
+        Save();
     }
 
     private void UpdateQuota()
@@ -420,6 +446,8 @@ public partial class MainWindow : Window
             QuotaHint.Text = T("QuotaLeftOf", TextCatalog.Bytes(total), TextCatalog.Bytes(Math.Max(0, total - counter.UsedBytes)));
         if (!_mini && counter.Direction != TrafficDirection.Both)
             QuotaHint.Text += counter.Direction == TrafficDirection.Download ? T("DownloadSuffix") : T("UploadSuffix");
+        if (!_mini && counter.Period != QuotaPeriod.Manual)
+            QuotaHint.Text += counter.Period == QuotaPeriod.Daily ? T("DailySuffix") : T("MonthlySuffix");
         PauseButton.Content = counter.State == CounterState.Paused ? T("Resume") : T("Pause");
         ExtendButton.IsEnabled = counter.LimitBytes.HasValue;
         LowerButton.IsEnabled = counter.LimitBytes > QuotaStep;
@@ -519,6 +547,22 @@ public partial class MainWindow : Window
             long? limit = string.IsNullOrWhiteSpace(LimitInput.Text) ? null : Units.ParseMegabytes(LimitInput.Text, TextCatalog.Culture);
             var warning = string.IsNullOrWhiteSpace(WarningInput.Text)
                 ? 0 : Units.ParseMegabytes(WarningInput.Text, TextCatalog.Culture, allowZero: true);
+            var period = PeriodList.SelectedIndex switch
+            {
+                1 => QuotaPeriod.Daily,
+                2 => QuotaPeriod.Monthly,
+                _ => QuotaPeriod.Manual
+            };
+            var resetDay = counter.ResetDay;
+            if (period == QuotaPeriod.Monthly)
+            {
+                if (!int.TryParse(ResetDayInput.Text.Trim(), System.Globalization.NumberStyles.Integer, TextCatalog.Culture, out resetDay)
+                    || resetDay < 1 || resetDay > 31)
+                {
+                    Feedback.Text = T("InvalidResetDay");
+                    return;
+                }
+            }
             if (_settings.WifiRecovery?.Counter == counter.Id &&
                 (limit is null || counter.UsedBytes < limit) && !RestoreWifi()) return;
             if (limit is null && _wifiQuota?.Counter == counter.Id) ClearArming();
@@ -531,6 +575,7 @@ public partial class MainWindow : Window
                 counter.WarningDelivered = false;
             counter.LimitBytes = limit;
             counter.WarningBeforeBytes = warning;
+            counter.SetPeriod(period, resetDay, DateTimeOffset.Now);
             UpdateQuota();
             if (!Save()) return;
             _notifications.PlayConfirmation();
@@ -870,6 +915,9 @@ public partial class MainWindow : Window
         AppColumn2.Header = T("UpRate");
         AppColumn3.Header = T("DownTotal");
         AppColumn4.Header = T("UpTotal");
+        var periodIndex = Math.Max(0, PeriodList.SelectedIndex);
+        PeriodList.ItemsSource = new[] { T("PeriodManual"), T("PeriodDaily"), T("PeriodMonthly") };
+        PeriodList.SelectedIndex = Math.Min(periodIndex, 2);
     }
 
     private static string T(string key, params object[] args) => TextCatalog.Format(key, args);
