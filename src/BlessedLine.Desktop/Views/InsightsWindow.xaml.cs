@@ -151,10 +151,25 @@ public partial class InsightsWindow : Window
             Timeline.ItemsSource = ordered.Select(point => new TimelineRow(point, FormatPeriod(point), B(point.Download),
                 B(point.Upload), FormatQuality(point.Quality))).ToArray();
             _historyGraph.ShowUsage(ordered);
+            var forecast = !hourly && !_usage.StorageFailed ? FormatForecast(QuotaForecast.Estimate(_settings.Counter, result.Data)) : null;
             HistoryStatus.Text = _usage.StorageFailed ? T("InsightsStorage")
-                : points.Count == 0 ? T("InsightsNoData") : hourly ? T("InsightsOldDates") : T("InsightsDayHint");
+                : points.Count == 0 ? T("InsightsNoData")
+                : forecast ?? (hourly ? T("InsightsOldDates") : T("InsightsDayHint"));
         }
         catch (Exception ex) when (HistoryFailure(ex)) { if (!_closed && request == _historyRequest) HistoryStatus.Text = T("InsightsStorage"); }
+    }
+
+    private string? FormatForecast(QuotaEstimate? estimate)
+    {
+        if (estimate is not { } value) return null;
+        var avg = B(value.DailyAverageBytes);
+        if (value.RemainingTime is not { } remaining || remaining <= TimeSpan.Zero)
+            return T("DailyAverage", avg);
+
+        var eta = remaining.TotalHours < 1 ? T("ForecastUnderHour")
+            : remaining.TotalDays < 1 ? T("ForecastHours", Math.Max(1, (int)Math.Round(remaining.TotalHours)).ToString(TextCatalog.Culture))
+            : T("ForecastDays", remaining.TotalDays.ToString("0.#", TextCatalog.Culture));
+        return T("ForecastSummary", avg, eta);
     }
 
     private static string FormatPeriod(UsagePoint point)
