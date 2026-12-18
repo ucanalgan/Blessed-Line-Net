@@ -44,10 +44,11 @@ public partial class MainWindow : Window
     private readonly WindowStateData _settings;
     private AdapterChoice? _adapter => _meter.Selected;
     private WifiQuota? _wifiQuota { get => _settings.ArmedWifi; set => _settings.ArmedWifi = value; }
-    private bool _ready, _refreshing, _mini, _details, _pendingSave;
+    private bool _ready, _refreshing, _mini, _details, _pendingSave, _applyingLayout;
     private int _ticks;
     private double _mainLeft = double.NaN, _mainTop = double.NaN;
     private double _mainWidth = double.NaN, _mainHeight = double.NaN;
+    private const double MainDefaultSize = 550;
     private const double MainMinimumSize = 420;
     private double _quotaFraction;
     private TimeSpan? _lastAppSample;
@@ -68,6 +69,10 @@ public partial class MainWindow : Window
         _usage = usage;
         _mini = mini;
         _startupError = startupError;
+        _mainLeft = settings.MainWindowLeft ?? double.NaN;
+        _mainTop = settings.MainWindowTop ?? double.NaN;
+        _mainWidth = settings.MainWindowWidth ?? double.NaN;
+        _mainHeight = settings.MainWindowHeight ?? double.NaN;
         using var fallback = ApplicationIcon.Stock(2);
         _fallbackIcon = ApplicationIcon.Image(fallback);
         InitializeComponent();
@@ -84,8 +89,22 @@ public partial class MainWindow : Window
         Counters.ItemsSource = _counters;
         SizeChanged += (_, _) =>
         {
-            // Remember the size the user chose for the main window so mini/tray round trips keep it.
-            if (_ready && !_mini && IsVisible) { _mainWidth = Width; _mainHeight = Height; }
+            // Remember the size the user chose for the main window so restarts and mini/tray round trips keep it.
+            if (_ready && !_applyingLayout && !_mini && IsVisible && WindowState == WindowState.Normal)
+            {
+                _mainWidth = Width;
+                _mainHeight = Height;
+                _pendingSave = true;
+            }
+        };
+        LocationChanged += (_, _) =>
+        {
+            if (_ready && !_applyingLayout && !_mini && IsVisible && WindowState == WindowState.Normal)
+            {
+                _mainLeft = Left;
+                _mainTop = Top;
+                _pendingSave = true;
+            }
         };
         _timer.Tick += (_, _) => Sample();
     }
@@ -126,7 +145,8 @@ public partial class MainWindow : Window
         _ready = true;
         _usage.ProfileChanged += SyncNetworkCounters;
         NetworkChange.NetworkAddressChanged += NetworkChanged;
-        ApplyLayout();
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += DisplaySettingsChanged;
+        ApplyLayout(repositionMain: !_mini);
         SetCounterFields();
         RefreshAdapters();
         UpdatePing();
@@ -701,21 +721,19 @@ public partial class MainWindow : Window
 
     internal void ShowPanel(bool mini)
     {
-        if (!_mini && mini) { _mainLeft = Left; _mainTop = Top; }
+        if (!_mini && mini)
+        {
+            _mainLeft = Left;
+            _mainTop = Top;
+            _mainWidth = Width;
+            _mainHeight = Height;
+        }
         var restore = _mini && !mini;
         SettingsPopup.IsOpen = QuotaPopup.IsOpen = false;
         _mini = mini;
         _timer.Interval = TimeSpan.FromSeconds(1);
         _details = mini ? _settings.MiniDetails : _settings.MainDetails;
-        ApplyLayout();
-        if (restore)
-        {
-            var work = SystemParameters.WorkArea;
-            Left = double.IsNaN(_mainLeft) ? work.Left + (work.Width - Width) / 2
-                : Math.Clamp(_mainLeft, work.Left, Math.Max(work.Left, work.Right - Width));
-            Top = double.IsNaN(_mainTop) ? work.Top + (work.Height - Height) / 2
-                : Math.Clamp(_mainTop, work.Top, Math.Max(work.Top, work.Bottom - Height));
-        }
+        ApplyLayout(repositionMain: restore);
         Show();
         UpdateAppRows(_policies.TakeTrayTotals(), 0);
         Activate();
@@ -723,27 +741,79 @@ public partial class MainWindow : Window
         if (_details) _ = DiscoverAsync();
     }
 
-    private void ApplyLayout()
+    private void DisplaySettingsChanged(object? sender, EventArgs e)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (!_quit && _ready) ApplyLayout(repositionMain: !_mini);
+        });
+    }
+
+    private (List<WorkArea> Monitors, int PrimaryIndex) GetMonitors()
+    {
+        var source = PresentationSource.FromVisual(this);
+        var fromPixels = source?.CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
+        var screens = System.Windows.Forms.Screen.AllScreens;
+        var monitors = new List<WorkArea>(screens.Length);
+        var primaryIndex = 0;
+        for (var i = 0; i < screens.Length; i++)
+        {
+            var area = screens[i].WorkingArea;
+            var topLeft = fromPixels.Transform(new Point(area.Left, area.Top));
+            var bottomRight = fromPixels.Transform(new Point(area.Right, area.Bottom));
+            monitors.Add(new(topLeft.X, topLeft.Y, bottomRight.X - topLeft.X, bottomRight.Y - topLeft.Y));
+            if (screens[i].Primary) primaryIndex = i;
+        }
+        return (monitors, primaryIndex);
+    }
+
+    private void ApplyLayout(bool repositionMain = false)
     {
         var screen = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle);
         var source = PresentationSource.FromVisual(this);
         var fromPixels = source?.CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
         var area = screen.WorkingArea;
         var work = new Rect(fromPixels.Transform(new Point(area.Left, area.Top)), fromPixels.Transform(new Point(area.Right, area.Bottom)));
+        var (monitors, primaryIndex) = GetMonitors();
         Topmost = _mini;
         ShowInTaskbar = !_mini;
-        var mainSize = Math.Min(550, Math.Min(work.Width, work.Height) - 12);
+        var mainSize = Math.Min(MainDefaultSize, Math.Min(work.Width, work.Height) - 12);
         // The main window can be resized from its sides and bottom (the top edge stays free for the caption buttons); the mini bar keeps its fixed size.
         ResizeMode = _mini ? ResizeMode.NoResize : ResizeMode.CanResize;
         if (WindowChrome.GetWindowChrome(this) is { } chrome) chrome.ResizeBorderThickness = _mini ? new Thickness(0) : new Thickness(5, 0, 5, 5);
-        // Work out the target size first: raising MinWidth/MinHeight resizes the window at once,
-        // and SizeChanged would otherwise store that intermediate size as the user's choice.
-        var minimum = _mini ? 0 : Math.Min(MainMinimumSize, mainSize);
-        var width = _mini ? (_details ? 462 : 304) : Math.Clamp(double.IsNaN(_mainWidth) ? mainSize : _mainWidth, minimum, Math.Max(minimum, work.Width));
-        var height = _mini ? (_details ? 298 : 138) : Math.Clamp(double.IsNaN(_mainHeight) ? mainSize : _mainHeight, minimum, Math.Max(minimum, work.Height));
-        MinWidth = MinHeight = minimum;
-        Width = width;
-        Height = height;
+        _applyingLayout = true;
+        try
+        {
+            if (_mini)
+            {
+                MinWidth = MinHeight = 0;
+                Width = _details ? 462 : 304;
+                Height = _details ? 298 : 138;
+                Left = work.Right - Width - 8;
+                Top = work.Top + 8;
+            }
+            else
+            {
+                var bounds = WindowPlacement.ResolveMain(
+                    double.IsFinite(_mainLeft) ? _mainLeft : null,
+                    double.IsFinite(_mainTop) ? _mainTop : null,
+                    double.IsFinite(_mainWidth) ? _mainWidth : null,
+                    double.IsFinite(_mainHeight) ? _mainHeight : null,
+                    MainDefaultSize, MainMinimumSize, monitors, primaryIndex);
+                // Work out the target size first: raising MinWidth/MinHeight resizes the window at once,
+                // and SizeChanged would otherwise store that intermediate size as the user's choice.
+                var minimum = Math.Min(MainMinimumSize, mainSize);
+                MinWidth = MinHeight = minimum;
+                Width = bounds.Width;
+                Height = bounds.Height;
+                if (repositionMain)
+                {
+                    Left = bounds.Left;
+                    Top = bounds.Top;
+                }
+            }
+        }
+        finally { _applyingLayout = false; }
         NetworkPanel.Visibility = RatesPanel.Visibility = EditQuotaButton.Visibility = _mini ? Visibility.Collapsed : Visibility.Visible;
         MiniRates.Visibility = _mini ? Visibility.Visible : Visibility.Collapsed;
         AppsPanel.Visibility = _mini && !_details ? Visibility.Collapsed : Visibility.Visible;
@@ -759,11 +829,6 @@ public partial class MainWindow : Window
         UpdateQuota();
         UpdateNetworkPresentation();
         UpdateMiniTraffic();
-        if (_mini)
-        {
-            Left = work.Right - Width - 8;
-            Top = work.Top + 8;
-        }
     }
 
     private void EditQuota(object sender, RoutedEventArgs e)
@@ -873,6 +938,10 @@ public partial class MainWindow : Window
     {
         _settings.Counter = Current;
         _settings.SavedCounters = _counters.ToList();
+        _settings.MainWindowLeft = double.IsFinite(_mainLeft) ? _mainLeft : null;
+        _settings.MainWindowTop = double.IsFinite(_mainTop) ? _mainTop : null;
+        _settings.MainWindowWidth = double.IsFinite(_mainWidth) ? _mainWidth : null;
+        _settings.MainWindowHeight = double.IsFinite(_mainHeight) ? _mainHeight : null;
         _lastSave = _clock.Elapsed;
         try
         {
@@ -903,12 +972,14 @@ public partial class MainWindow : Window
         {
             e.Cancel = true;
             SettingsPopup.IsOpen = QuotaPopup.IsOpen = false;
+            if (_pendingSave) Save();
             Hide();
             if (_wifiQuota is null) _timer.Interval = TrayMonitor.Interval;
             _tray.Notify(T("TrayHidden"));
             return;
         }
         _quit = true;
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= DisplaySettingsChanged;
         NetworkChange.NetworkAddressChanged -= NetworkChanged;
         _usage.ProfileChanged -= SyncNetworkCounters;
         _timer.Stop();

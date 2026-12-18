@@ -150,6 +150,55 @@ public partial class MainWindow
         }
     }
 
+    private void WindowKeyDown(object sender, KeyEventArgs e)
+    {
+        if (!_ready || _mini) return;
+
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            if (!_details)
+            {
+                _details = true;
+                ApplyLayout();
+                UpdateDetailsStatus();
+                _ = DiscoverAsync();
+            }
+            AppSearch.Focus();
+            AppSearch.SelectAll();
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Escape)
+        {
+            if (SettingsPopup.IsOpen || QuotaPopup.IsOpen)
+            {
+                SettingsPopup.IsOpen = QuotaPopup.IsOpen = false;
+                e.Handled = true;
+                return;
+            }
+            if (!string.IsNullOrEmpty(AppSearch.Text))
+            {
+                AppSearch.Clear();
+                e.Handled = true;
+                return;
+            }
+            if (AppSearch.IsKeyboardFocusWithin && _details)
+            {
+                Applications.Focus();
+                e.Handled = true;
+            }
+            return;
+        }
+
+        if (e.Key == Key.Down && AppSearch.IsKeyboardFocusWithin && _details && Applications.Items.Count > 0)
+        {
+            if (Applications.SelectedIndex < 0) Applications.SelectedIndex = 0;
+            Applications.Focus();
+            e.Handled = true;
+        }
+    }
+
     private void ShowApplication(ApplicationRow row)
     {
         if (_appDetails?.Row == row)
