@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        Title="BlessedLine" Icon="Assets/BlessedLine.ico" Width="550" Height="550" WindowStyle="None" ResizeMode="CanResize"
+        Title="BlessedLine" Icon="/Assets/BlessedLine.ico" Width="550" Height="550" WindowStyle="None" ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen" FontFamily="{DynamicResource BodyFont}" FontSize="12"
         Background="{DynamicResource Base}" Foreground="{DynamicResource Ink}"
         UseLayoutRounding="True" SnapsToDevicePixels="True" Loaded="OnLoaded" Closing="OnClosing" PreviewKeyDown="WindowKeyDown">
@@ -13,7 +13,7 @@
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="Themes/XP.xaml"/>
+                <ResourceDictionary Source="/Themes/XP.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <DrawingImage x:Key="SettingsIcon">
                 <DrawingImage.Drawing>

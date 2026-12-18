@@ -1,7 +1,7 @@
 <Window x:Class="BlessedLine.Desktop.AppDetailsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="BlessedLine" Icon="Assets/BlessedLine.ico" Width="460" MinWidth="400"
+        Title="BlessedLine" Icon="/Assets/BlessedLine.ico" Width="460" MinWidth="400"
         SizeToContent="Height" WindowStartupLocation="CenterOwner" ResizeMode="CanMinimize"
         Background="{DynamicResource Base}" Foreground="{DynamicResource Ink}"
         FontFamily="{DynamicResource BodyFont}" FontSize="13" UseLayoutRounding="True">
