@@ -265,3 +265,8 @@ InvalidResetDay	Yenileme günü 1 ile 31 arasında olmalı.	Reset day must be be
 DailySuffix	 · Günlük	 · Daily	 · 每日	 · दैनिक	 · Diario	 · يومي	 · Quotidien	 · দৈনিক	 · Diário	 · Ежедневно	 · روزانہ
 MonthlySuffix	 · Aylık	 · Monthly	 · 每月	 · मासिक	 · Mensual	 · شهري	 · Mensuel	 · মাসিক	 · Mensal	 · Ежемесячно	 · ماہانہ
 RestrictedOnly	Sadece kurallı	Restricted only	仅受限	केवल सीमित	Solo con reglas	المقيدة فقط	Restreintes	শুধু সীমাবদ্ধ	Só restritos	Только с правилами	صرف پابند
+DailyAverage	Günlük ortalama: {0}	Daily average: {0}	日均: {0}	दैनिक औसत: {0}	Promedio diario: {0}	المتوسط اليومي: {0}	Moyenne quotidienne : {0}	দৈনিক গড়: {0}	Média diária: {0}	Среднее в день: {0}	روزانہ اوسط: {0}
+ForecastSummary	Günlük ortalama: {0} · Tahmini kalan: {1}	Daily average: {0} · Est. remaining: {1}	日均: {0} · 预计剩余: {1}	दैनिक औसत: {0} · अनुमानित शेष: {1}	Promedio diario: {0} · Restante est.: {1}	المتوسط اليومي: {0} · المتبقي المقدر: {1}	Moyenne quotidienne : {0} · Reste est. : {1}	দৈনিক গড়: {0} · আনুমানিক বাকি: {1}	Média diária: {0} · Restante est.: {1}	Среднее в день: {0} · Осталось прим.: {1}	روزانہ اوسط: {0} · اندازاً باقی: {1}
+ForecastUnderHour	< 1 sa	< 1 hr	< 1 小时	< 1 घंटा	< 1 h	< 1 ساعة	< 1 h	< ১ ঘণ্টা	< 1 h	< 1 ч	< 1 گھنٹہ
+ForecastHours	~{0} sa	~{0} hr	~{0} 小时	~{0} घंटे	~{0} h	~{0} س	~{0} h	~{0} ঘণ্টা	~{0} h	~{0} ч	~{0} گھنٹے
+ForecastDays	~{0} gün	~{0} d	~{0} 天	~{0} दिन	~{0} d	~{0} يوم	~{0} j	~{0} দিন	~{0} d	~{0} дн	~{0} دن
