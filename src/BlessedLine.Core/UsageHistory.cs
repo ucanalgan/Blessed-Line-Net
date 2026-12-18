@@ -117,7 +117,7 @@ public sealed class UsageHistory(string path)
             using var query = db.Prepare("""
                 SELECT category FROM usage
                 WHERE day BETWEEN ?1 AND ?2 AND minute BETWEEN ?3 AND ?4
-                  AND category LIKE 'a:%' AND category NOT IN ('a:', 'a:(unattributed)')
+                  AND category LIKE 'a:%' AND category NOT IN ('a:', 'a:(unattributed)', 'a:(system)')
                   AND minute > COALESCE((
                     SELECT MAX(minute) FROM usage WHERE day BETWEEN ?1 AND ?2 AND minute BETWEEN ?3 AND ?4
                       AND category = 'q:apps' AND (quality & 7) <> 0

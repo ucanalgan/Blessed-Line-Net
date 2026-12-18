@@ -270,3 +270,4 @@ ForecastSummary	Günlük ortalama: {0} · Tahmini kalan: {1}	Daily average: {0} 
 ForecastUnderHour	< 1 sa	< 1 hr	< 1 小时	< 1 घंटा	< 1 h	< 1 ساعة	< 1 h	< ১ ঘণ্টা	< 1 h	< 1 ч	< 1 گھنٹہ
 ForecastHours	~{0} sa	~{0} hr	~{0} 小时	~{0} घंटे	~{0} h	~{0} س	~{0} h	~{0} ঘণ্টা	~{0} h	~{0} ч	~{0} گھنٹے
 ForecastDays	~{0} gün	~{0} d	~{0} 天	~{0} दिन	~{0} d	~{0} يوم	~{0} j	~{0} দিন	~{0} d	~{0} дн	~{0} دن
+SystemTraffic	Windows sistemi	Windows system	Windows 系统	Windows सिस्टम	Sistema de Windows	نظام Windows	Système Windows	Windows সিস্টেম	Sistema do Windows	Система Windows	Windows سسٹم

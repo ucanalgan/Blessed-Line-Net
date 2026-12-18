@@ -124,8 +124,9 @@ internal sealed class ApplicationTraffic : IDisposable
 
     private ProcessIdentity? Resolve(int pid, DateTime now)
     {
+        // PID 0 (Idle) and 4 (System) are the Windows kernel: its traffic (file sharing, discovery) has no EXE of its own.
         if (pid <= 4)
-            return null;
+            return new ProcessIdentity(ApplicationName.SystemPath, DateTime.MinValue);
         if (_processes.TryGetValue(pid, out var found) && (found.Path is not null || found.RetryAfterUtc > now))
             return found;
 
@@ -163,6 +164,9 @@ internal sealed class ApplicationTraffic : IDisposable
 
 internal static class ApplicationName
 {
+    /// <summary>Stand-in path for traffic that the Windows kernel sends itself; never a real file.</summary>
+    internal const string SystemPath = "<system>";
+
     public static string GroupFromName(string name) => name.ToLowerInvariant() switch
     {
         "chrome" or "chrome_crashpad_handler" or "chrome_proxy" => "Chrome",
@@ -178,7 +182,8 @@ internal static class ApplicationName
 
     public static string FromPath(string? path)
     {
-        if (path is null) return "Atfedilemeyen";
+        if (path is null) return TextCatalog.Format("Unattributed");
+        if (path == SystemPath) return TextCatalog.Format("SystemTraffic");
         var executable = Path.GetFileNameWithoutExtension(path);
         return executable.ToLowerInvariant() switch
         {

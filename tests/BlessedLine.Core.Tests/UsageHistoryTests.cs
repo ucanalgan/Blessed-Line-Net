@@ -19,7 +19,7 @@ public sealed class UsageHistoryTests
                 return new(UsagePoint.LocalDay(time), time.ToUnixTimeSeconds() / 60, category, received, sent, quality);
             }
             store.Write([Point(75, "a:old", 500, 0), Point(20, "a:upload", 1, 300),
-                Point(2, "a:(unattributed)", 1000, 0), Point(18, "a:chrome", 30, 0),
+                Point(2, "a:(unattributed)", 1000, 0), Point(3, "a:(system)", 2000, 0), Point(18, "a:chrome", 30, 0),
                 Point(2, "a:chrome", 5, 0), Point(61, "q:apps", 0, 0, UsageQuality.EventsLost)], now);
             Assert.Equal("chrome", store.TopDownloader(now));
             store.Write([Point(2, "q:apps", 0, 0, UsageQuality.Unavailable)], now);
