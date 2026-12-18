@@ -33,6 +33,10 @@ internal sealed class WindowStateData
     public int? WarningSound { get; set; }
     public int? LimitSound { get; set; }
     public int ConfirmationSound { get; set; } = -1;
+    public double? MainWindowLeft { get; set; }
+    public double? MainWindowTop { get; set; }
+    public double? MainWindowWidth { get; set; }
+    public double? MainWindowHeight { get; set; }
 }
 
 internal sealed class SettingsStore

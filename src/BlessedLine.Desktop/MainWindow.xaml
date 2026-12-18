@@ -5,7 +5,7 @@
         Title="BlessedLine" Icon="Assets/BlessedLine.ico" Width="550" Height="550" WindowStyle="None" ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen" FontFamily="{DynamicResource BodyFont}" FontSize="12"
         Background="{DynamicResource Base}" Foreground="{DynamicResource Ink}"
-        UseLayoutRounding="True" SnapsToDevicePixels="True" Loaded="OnLoaded" Closing="OnClosing">
+        UseLayoutRounding="True" SnapsToDevicePixels="True" Loaded="OnLoaded" Closing="OnClosing" PreviewKeyDown="WindowKeyDown">
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="27" ResizeBorderThickness="5,0,5,5" GlassFrameThickness="0"
                             CornerRadius="0" UseAeroCaptionButtons="False"/>
