@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Net.NetworkInformation;
 using System.Windows;
+using System.Windows.Shell;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -46,6 +47,8 @@ public partial class MainWindow : Window
     private bool _ready, _refreshing, _mini, _details, _pendingSave;
     private int _ticks;
     private double _mainLeft = double.NaN, _mainTop = double.NaN;
+    private double _mainWidth = double.NaN, _mainHeight = double.NaN;
+    private const double MainMinimumSize = 420;
     private double _quotaFraction;
     private TimeSpan? _lastAppSample;
     private TimeSpan _lastSave;
@@ -79,7 +82,25 @@ public partial class MainWindow : Window
         };
         Applications.ItemsSource = _rows;
         Counters.ItemsSource = _counters;
+        SizeChanged += (_, _) =>
+        {
+            // Remember the size the user chose for the main window so mini/tray round trips keep it.
+            if (_ready && !_mini && IsVisible) { _mainWidth = Width; _mainHeight = Height; }
+        };
         _timer.Tick += (_, _) => Sample();
+    }
+
+    private void AppViewportChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (e.ViewportWidthChange == 0 || e.ViewportWidth <= 0) return;
+
+        // The viewport is measured after layout and excludes the vertical scrollbar.
+        // Use its available space directly so WPF cannot shrink the numeric columns
+        // while calculating the star-sized name column on the first layout pass.
+        foreach (var column in new[] { AppColumn1, AppColumn2, AppColumn3, AppColumn4 })
+            column.Width = new DataGridLength(64);
+        AppColumn5.Width = new DataGridLength(29);
+        AppColumn0.Width = new DataGridLength(Math.Max(AppColumn0.MinWidth, e.ViewportWidth - 4 * 64 - 29));
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -712,13 +733,23 @@ public partial class MainWindow : Window
         Topmost = _mini;
         ShowInTaskbar = !_mini;
         var mainSize = Math.Min(550, Math.Min(work.Width, work.Height) - 12);
-        Width = _mini ? (_details ? 462 : 304) : mainSize;
-        Height = _mini ? (_details ? 298 : 138) : mainSize;
+        // The main window can be resized from its sides and bottom (the top edge stays free for the caption buttons); the mini bar keeps its fixed size.
+        ResizeMode = _mini ? ResizeMode.NoResize : ResizeMode.CanResize;
+        if (WindowChrome.GetWindowChrome(this) is { } chrome) chrome.ResizeBorderThickness = _mini ? new Thickness(0) : new Thickness(5, 0, 5, 5);
+        // Work out the target size first: raising MinWidth/MinHeight resizes the window at once,
+        // and SizeChanged would otherwise store that intermediate size as the user's choice.
+        var minimum = _mini ? 0 : Math.Min(MainMinimumSize, mainSize);
+        var width = _mini ? (_details ? 462 : 304) : Math.Clamp(double.IsNaN(_mainWidth) ? mainSize : _mainWidth, minimum, Math.Max(minimum, work.Width));
+        var height = _mini ? (_details ? 298 : 138) : Math.Clamp(double.IsNaN(_mainHeight) ? mainSize : _mainHeight, minimum, Math.Max(minimum, work.Height));
+        MinWidth = MinHeight = minimum;
+        Width = width;
+        Height = height;
         NetworkPanel.Visibility = RatesPanel.Visibility = EditQuotaButton.Visibility = _mini ? Visibility.Collapsed : Visibility.Visible;
         MiniRates.Visibility = _mini ? Visibility.Visible : Visibility.Collapsed;
         AppsPanel.Visibility = _mini && !_details ? Visibility.Collapsed : Visibility.Visible;
         Feedback.Visibility = _mini ? Visibility.Collapsed : Visibility.Visible;
         Applications.Visibility = _details ? Visibility.Visible : Visibility.Collapsed;
+        AppSearchPanel.Visibility = _details && !_mini ? Visibility.Visible : Visibility.Collapsed;
         QuotaText.Visibility = _mini ? Visibility.Collapsed : Visibility.Visible;
         QuotaPercent.Visibility = _mini ? Visibility.Collapsed : Visibility.Visible;
         DetailsLabel.Text = _details ? T("HideDetails") : T("ShowDetails");

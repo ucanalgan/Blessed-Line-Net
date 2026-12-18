@@ -66,6 +66,15 @@ public partial class MainWindow
         }
     }
 
+    private void FilterApps(object sender, TextChangedEventArgs e)
+    {
+        var query = AppSearch.Text.Trim();
+        AppSearchHint.Visibility = AppSearch.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (CollectionViewSource.GetDefaultView(_rows) is not ListCollectionView view) return;
+        view.Filter = query.Length == 0 ? null
+            : item => item is ApplicationRow row && row.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase);
+    }
+
     private void GroupApps()
     {
         if (CollectionViewSource.GetDefaultView(_rows) is not ListCollectionView view) return;
