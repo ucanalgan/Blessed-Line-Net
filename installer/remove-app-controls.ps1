@@ -26,4 +26,12 @@ if (Get-Command Get-NetQosPolicy -ErrorAction SilentlyContinue) {
     }
 }
 
+try {
+    $usersRoot = Join-Path $env:SystemDrive 'Users'
+    Get-ChildItem -Path (Join-Path $usersRoot '*\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\BlessedLine.lnk') -ErrorAction SilentlyContinue |
+        Remove-Item -Force -ErrorAction SilentlyContinue
+} catch {
+    Write-Warning "Startup shortcut could not be removed: $_"
+}
+
 exit 0

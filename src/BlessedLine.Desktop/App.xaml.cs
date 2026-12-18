@@ -21,6 +21,7 @@ public partial class App : Application
     private WifiControl? _wifi;
     private AppPolicyController? _policies;
     private UsageMonitor? _usage;
+    private bool _clearingPolicies;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -78,7 +79,7 @@ public partial class App : Application
         _restore = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\BlessedLine.Restore");
         _listener = ThreadPool.RegisterWaitForSingleObject(_restore, (_, _) =>
             Dispatcher.BeginInvoke(() => ShowWindow(mini: false)), null, Timeout.Infinite, false);
-        _tray = new TrayMenu(() => ShowWindow(mini: false), () => ShowWindow(mini: true), RestoreWifi, ExitApplication);
+        _tray = new TrayMenu(() => ShowWindow(mini: false), () => ShowWindow(mini: true), RestoreWifi, ClearAllPolicies, ExitApplication);
         _traffic = new TrafficMeasurement();
         _settings.FavoriteApps ??= [];
         _settings.AppRules = new(_settings.AppRules ?? [], StringComparer.OrdinalIgnoreCase);
@@ -188,6 +189,18 @@ public partial class App : Application
         if (_settings.WifiRecovery is null) return;
         ShowWindow(mini: false);
         ((MainWindow)MainWindow).RestoreConnection();
+    }
+
+    private async void ClearAllPolicies()
+    {
+        if (_policies is null || _clearingPolicies) return;
+        _clearingPolicies = true;
+        try
+        {
+            var message = AppPolicyController.Describe(await _policies.ClearAllAsync());
+            _tray?.Notify(message);
+        }
+        finally { _clearingPolicies = false; }
     }
 
     private void ExitApplication()
