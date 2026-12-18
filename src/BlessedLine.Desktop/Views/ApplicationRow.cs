@@ -13,7 +13,8 @@ public sealed class ApplicationRow : INotifyPropertyChanged
         Path = path;
         CanControl = ApplicationPolicy.IsControllable(path);
         Name = ApplicationName.FromPath(path);
-        GroupName = ApplicationName.GroupFromName(System.IO.Path.GetFileNameWithoutExtension(path) ?? Name);
+        GroupName = path == ApplicationName.SystemPath ? Name
+            : ApplicationName.GroupFromName(System.IO.Path.GetFileNameWithoutExtension(path) ?? Name);
         _fallback = fallback;
     }
 

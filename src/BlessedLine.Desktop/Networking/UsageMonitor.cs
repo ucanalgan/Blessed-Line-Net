@@ -189,7 +189,12 @@ internal sealed class UsageMonitor(WindowStateData settings, AdapterMeter meter)
         foreach (var app in sample.Traffic)
         {
             if (app.Received == 0 && app.Sent == 0) continue;
-            var name = app.Path is null ? "(unattributed)" : Path.GetFileNameWithoutExtension(app.Path).ToLowerInvariant();
+            var name = app.Path switch
+            {
+                null => "(unattributed)",
+                ApplicationName.SystemPath => "(system)",
+                _ => Path.GetFileNameWithoutExtension(app.Path).ToLowerInvariant()
+            };
             Add("a:" + name[..Math.Min(80, name.Length)], app.Received, app.Sent, UsageQuality.Complete);
         }
     }
