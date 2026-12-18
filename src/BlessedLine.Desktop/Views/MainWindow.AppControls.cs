@@ -51,6 +51,7 @@ public partial class MainWindow
     private void RefreshPolicyRows()
     {
         foreach (var row in _rows) SyncRow(row);
+        if (RuleFilterCheck.IsChecked == true) ApplyAppFilter();
     }
 
     private void SortApps()
@@ -66,13 +67,20 @@ public partial class MainWindow
         }
     }
 
-    private void FilterApps(object sender, TextChangedEventArgs e)
+    private void FilterApps(object sender, TextChangedEventArgs e) => ApplyAppFilter();
+
+    private void RuleFilterChanged(object sender, RoutedEventArgs e) => ApplyAppFilter();
+
+    private void ApplyAppFilter()
     {
         var query = AppSearch.Text.Trim();
+        var onlyRestricted = RuleFilterCheck.IsChecked == true;
         AppSearchHint.Visibility = AppSearch.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (CollectionViewSource.GetDefaultView(_rows) is not ListCollectionView view) return;
-        view.Filter = query.Length == 0 ? null
-            : item => item is ApplicationRow row && row.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase);
+        if (query.Length == 0 && !onlyRestricted) { view.Filter = null; return; }
+        view.Filter = item => item is ApplicationRow row
+            && (!onlyRestricted || row.HasControls)
+            && (query.Length == 0 || row.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase));
     }
 
     private void GroupApps()
@@ -180,6 +188,12 @@ public partial class MainWindow
             if (!string.IsNullOrEmpty(AppSearch.Text))
             {
                 AppSearch.Clear();
+                e.Handled = true;
+                return;
+            }
+            if (RuleFilterCheck.IsChecked == true)
+            {
+                RuleFilterCheck.IsChecked = false;
                 e.Handled = true;
                 return;
             }

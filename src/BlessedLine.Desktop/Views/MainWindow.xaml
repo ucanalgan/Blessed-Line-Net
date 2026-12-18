@@ -192,12 +192,17 @@
                         <Button x:Name="AuthorizeButton" DockPanel.Dock="Right" Content="{DynamicResource L_MeasureRates}" Click="Authorize" Margin="0,0,5,0"/>
                         <TextBlock Text="{DynamicResource L_Applications}" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
                     </DockPanel>
-                    <Grid x:Name="AppSearchPanel" DockPanel.Dock="Top" Margin="0,0,0,4">
-                        <TextBox x:Name="AppSearch" TextChanged="FilterApps" Padding="2,1"
-                                 AutomationProperties.Name="{DynamicResource L_SearchApps}"/>
-                        <TextBlock x:Name="AppSearchHint" Text="{DynamicResource L_SearchApps}" Margin="6,0,0,0" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource Muted}" IsHitTestVisible="False"/>
-                    </Grid>
+                    <DockPanel x:Name="AppSearchPanel" DockPanel.Dock="Top" Margin="0,0,0,4">
+                        <CheckBox x:Name="RuleFilterCheck" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="6,0,0,0"
+                                  Content="{DynamicResource L_RestrictedOnly}" Checked="RuleFilterChanged" Unchecked="RuleFilterChanged"
+                                  AutomationProperties.Name="{DynamicResource L_RestrictedOnly}"/>
+                        <Grid>
+                            <TextBox x:Name="AppSearch" TextChanged="FilterApps" Padding="2,1"
+                                     AutomationProperties.Name="{DynamicResource L_SearchApps}"/>
+                            <TextBlock x:Name="AppSearchHint" Text="{DynamicResource L_SearchApps}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Muted}" IsHitTestVisible="False"/>
+                        </Grid>
+                    </DockPanel>
                     <TextBlock x:Name="DetailStatus" DockPanel.Dock="Bottom" Margin="0,3,0,0" FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
                     <Grid>
                         <DataGrid x:Name="Applications" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserResizeRows="False"
