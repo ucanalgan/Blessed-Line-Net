@@ -194,7 +194,7 @@
                                   CanUserReorderColumns="False" HeadersVisibility="Column" RowHeight="26" ColumnHeaderHeight="23"
                                   BorderBrush="{DynamicResource Line}" Background="{DynamicResource Surface}" RowBackground="{DynamicResource Surface}"
                                   AlternatingRowBackground="{DynamicResource Alternate}" GridLinesVisibility="None" EnableRowVirtualization="True"
-                                  HorizontalScrollBarVisibility="Auto" VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                                  HorizontalScrollBarVisibility="Auto" ScrollViewer.ScrollChanged="AppViewportChanged" VirtualizingPanel.IsVirtualizingWhenGrouping="True"
                                   VirtualizingPanel.VirtualizationMode="Recycling" FontSize="11" Sorting="SortApplicationColumn" PreviewKeyDown="AppListKeyDown">
                             <DataGrid.GroupStyle>
                                 <GroupStyle>
@@ -225,7 +225,7 @@
                                 </Style>
                             </DataGrid.RowStyle>
                             <DataGrid.Columns>
-                                <DataGridTemplateColumn x:Name="AppColumn0" Header="" Width="*" MinWidth="100" SortMemberPath="Name">
+                                <DataGridTemplateColumn x:Name="AppColumn0" Header="" Width="100" MinWidth="100" SortMemberPath="Name">
                                     <DataGridTemplateColumn.CellTemplate><DataTemplate>
                                         <Grid ToolTip="{Binding Details}"><Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition/></Grid.ColumnDefinitions>
                                             <Image Source="{Binding Icon}" Width="16" Height="16"/>

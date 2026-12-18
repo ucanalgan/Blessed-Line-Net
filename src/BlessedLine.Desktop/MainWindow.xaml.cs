@@ -87,16 +87,20 @@ public partial class MainWindow : Window
             // Remember the size the user chose for the main window so mini/tray round trips keep it.
             if (_ready && !_mini && IsVisible) { _mainWidth = Width; _mainHeight = Height; }
         };
-        // DataGrid shrinks columns when it is laid out narrow (for example while hidden or in the mini bar)
-        // and does not widen them again. Re-applying the declared widths lets them follow the window.
-        Applications.SizeChanged += (_, e) =>
-        {
-            if (!e.WidthChanged) return;
-            AppColumn0.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
-            foreach (var column in new[] { AppColumn1, AppColumn2, AppColumn3, AppColumn4 }) column.Width = new DataGridLength(64);
-            AppColumn5.Width = new DataGridLength(29);
-        };
         _timer.Tick += (_, _) => Sample();
+    }
+
+    private void AppViewportChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (e.ViewportWidthChange == 0 || e.ViewportWidth <= 0) return;
+
+        // The viewport is measured after layout and excludes the vertical scrollbar.
+        // Use its available space directly so WPF cannot shrink the numeric columns
+        // while calculating the star-sized name column on the first layout pass.
+        foreach (var column in new[] { AppColumn1, AppColumn2, AppColumn3, AppColumn4 })
+            column.Width = new DataGridLength(64);
+        AppColumn5.Width = new DataGridLength(29);
+        AppColumn0.Width = new DataGridLength(Math.Max(AppColumn0.MinWidth, e.ViewportWidth - 4 * 64 - 29));
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
