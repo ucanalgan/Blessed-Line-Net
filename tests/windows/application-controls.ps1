@@ -135,8 +135,11 @@ $script:app = Start-Process -FilePath $exe -PassThru
 $sentinel = 'BlessedLine-Test-Unrelated-Disabled'
 try {
     Wait-Check { $script:app.Refresh(); $script:app.MainWindowHandle -ne 0 } 'Desktop app opens'
-    $script:window = $ui::FromHandle($script:app.MainWindowHandle)
-    Check ($null -ne (ById $window 'PingValue')) 'Internet ping is shown next to transfer speeds'
+    # Look the window up again each time: an element taken before the content exists stays empty.
+    Wait-Check {
+        $script:window = $ui::FromHandle($script:app.MainWindowHandle)
+        $null -ne (ById $script:window 'PingValue')
+    } 'Internet ping is shown next to transfer speeds'
     Wait-Check { (ById $window 'DetailStatus').Current.Name -like 'Uygulama ölçümü açık*' } 'Automatic ETW measurement starts'
     Check ((Fixture-Request) -eq 0) 'Dedicated test executable reaches an Internet endpoint'
     $live = Start-FixtureTransfer
