@@ -35,9 +35,9 @@ public partial class MainWindow
 
     private void ReportPolicyError(string message) => Feedback.Text = message;
 
-    private ApplicationRow AddAppRow(string? path)
+    private ApplicationRow AddAppRow(string? path, bool service = false)
     {
-        var row = new ApplicationRow(path, _fallbackIcon);
+        var row = new ApplicationRow(path, _fallbackIcon, service);
         SyncRow(row);
         _byApplication.Add(path ?? UnknownApplication, row);
         _rows.Add(row);

@@ -61,7 +61,24 @@ internal static class ConnectedApps
     internal static string? ImagePath(int pid)
     {
         using var process = OpenProcess(0x1000, false, pid);
-        if (process.IsInvalid || !OwnedByCurrentUser(process)) return null;
+        return process.IsInvalid || !OwnedByCurrentUser(process) ? null : ImagePath(process);
+    }
+
+    /// <summary>
+    /// Path used only to label measured traffic. Also names Windows services (session 0);
+    /// processes of other signed-in users stay unnamed. Peer checks must use <see cref="ImagePath(int)"/>.
+    /// </summary>
+    internal static (string? Path, bool Service) TrafficSource(int pid, int session)
+    {
+        using var process = OpenProcess(0x1000, false, pid);
+        if (process.IsInvalid) return (null, false);
+        var service = !OwnedByCurrentUser(process);
+        if (service && session != 0) return (null, false);
+        return ImagePath(process) is { } path ? (path, service) : (null, false);
+    }
+
+    private static string? ImagePath(SafeProcessHandle process)
+    {
         var image = new StringBuilder(1024);
         var size = image.Capacity;
         if (QueryFullProcessImageName(process, 0, image, ref size)) return image.ToString();

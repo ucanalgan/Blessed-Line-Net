@@ -9,7 +9,7 @@
 - **Otomatik kota yenileme.** Günlük ve aylık dönem, yenileme günü seçimi. Mevcut sayaçlar “Manuel” kalır.
 - **Kullanım geçmişinde tahmin.** Günlük ortalama ve tahmini kalan kota süresi.
 - **Tepsi menüsünde acil durum.** Tüm kısıtlamaları tek adımda kaldırma.
-- **Atfedilemeyen trafik ayrıldı.** Windows sistemi ve okunamayan işlem ayrı satırlarda.
+- **Atfedilemeyen trafik ayrıldı.** Windows sistemi ve okunamayan işlem ayrı satırlarda. Windows hizmetlerinin trafiği kendi adlarıyla görünür, ağ denetimleri bu satırlarda kapalıdır.
 
 ## İç değişiklikler
 - `BlessedLine.Desktop` klasörleri Views, Networking, Policy, Tray ve Settings olarak düzenlendi. `MainWindow` parçalandı.

@@ -77,9 +77,8 @@ internal sealed class TrafficHelper(bool captureTraffic) : IDisposable
                         var key = sample.Path ?? "";
                         if (_pending.Count >= ApplicationTraffic.MaxApplications && !_pending.ContainsKey(key))
                             key = "";
-                        _pending.TryGetValue(key, out var old);
-                        _pending[key] = new AppTraffic(key.Length == 0 ? null : key,
-                            old.Received + sample.Received, old.Sent + sample.Sent);
+                        var item = key.Length == 0 ? sample with { Path = null, Service = false } : sample;
+                        _pending[key] = _pending.TryGetValue(key, out var old) ? old.Add(item) : item;
                     }
                 }
             }

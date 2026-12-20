@@ -7,7 +7,16 @@ using Microsoft.Diagnostics.Tracing.Session;
 
 namespace BlessedLine.Desktop;
 
-internal readonly record struct AppTraffic(string? Path, long Received, long Sent);
+internal readonly record struct AppTraffic(string? Path, long Received, long Sent, bool Service = false)
+{
+    /// <summary>Adds a sample of the same path; it counts as a service only while every sample came from one.</summary>
+    internal AppTraffic Add(AppTraffic other) => this with
+    {
+        Received = Received + other.Received,
+        Sent = Sent + other.Sent,
+        Service = Service && other.Service
+    };
+}
 
 internal sealed class ApplicationTraffic : IDisposable
 {
@@ -23,7 +32,7 @@ internal sealed class ApplicationTraffic : IDisposable
     public bool Failed => _failed;
     private string _status = "MeasurementStarting";
 
-    private sealed record ProcessIdentity(string? Path, DateTime StartedUtc, DateTime RetryAfterUtc = default);
+    private sealed record ProcessIdentity(string? Path, DateTime StartedUtc, DateTime RetryAfterUtc = default, bool Service = false);
 
     public ApplicationTraffic()
     {
@@ -113,12 +122,8 @@ internal sealed class ApplicationTraffic : IDisposable
                 key = Unattributed;
                 path = null;
             }
-            if (!_traffic.TryGetValue(key, out var sample))
-                sample = new AppTraffic(path, 0, 0);
-
-            _traffic[key] = upload
-                ? sample with { Sent = sample.Sent + bytes }
-                : sample with { Received = sample.Received + bytes };
+            var sample = new AppTraffic(path, upload ? 0 : bytes, upload ? bytes : 0, path is not null && identity!.Service);
+            _traffic[key] = _traffic.TryGetValue(key, out var old) ? old.Add(sample) : sample;
         }
     }
 
@@ -136,7 +141,8 @@ internal sealed class ApplicationTraffic : IDisposable
         try
         {
             using var process = Process.GetProcessById(pid);
-            found = new ProcessIdentity(ConnectedApps.ImagePath(pid), process.StartTime.ToUniversalTime(), now.AddSeconds(2));
+            var (path, service) = ConnectedApps.TrafficSource(pid, process.SessionId);
+            found = new ProcessIdentity(path, process.StartTime.ToUniversalTime(), now.AddSeconds(2), service);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
         {
@@ -197,7 +203,7 @@ internal static class ApplicationName
             "ms-teams" or "teams" => "Teams",
             "chatgpt" => "ChatGPT",
             "codex" => "Codex",
-            "svchost" => "Windows Hizmeti",
+            "svchost" => TextCatalog.Format("WindowsService"),
             "pwsh" or "powershell" => "PowerShell",
             "blessedline" => "BlessedLine",
             _ => executable.Length <= 25 ? executable : executable[..24] + "…"
