@@ -10,10 +10,13 @@
 - **Kullanım geçmişinde tahmin.** Günlük ortalama ve tahmini kalan kota süresi.
 - **Tepsi menüsünde acil durum.** Tüm kısıtlamaları tek adımda kaldırma.
 - **Atfedilemeyen trafik ayrıldı.** Windows sistemi ve okunamayan işlem ayrı satırlarda. Windows hizmetlerinin trafiği kendi adlarıyla görünür, ağ denetimleri bu satırlarda kapalıdır.
+- **Uygulama içi güncelleme.** Yeni sürüm boyutu gösterilerek sorulur, imzası doğrulanır. Çoğu güncelleme 1 MB’den küçüktür. Açılmayan sürüm geri alınır.
+- **İzinsiz ölçüm seçeneği.** Windows izni bir kez verilir, sonraki açılışlarda ölçüm sormadan başlar.
+- **Wi-Fi kapatma düzeltildi.** Seçenek yönetici izni istemez. Açılamadığında nedeni kutunun altında yazar, dolu kotada da açık kalır.
 
 ## İç değişiklikler
 - `BlessedLine.Desktop` klasörleri Views, Networking, Policy, Tray ve Settings olarak düzenlendi. `MainWindow` parçalandı.
-- Çekirdek testleri 36’dan 48’e çıktı.
+- Çekirdek testleri 36’dan 61’e çıktı.
 
 ## Yayımdan önce
 - Yeni 9 dil metni hâlâ İngilizce olabilir (`python3 tests/ci/check_repository.py` sayıyı gösterir).

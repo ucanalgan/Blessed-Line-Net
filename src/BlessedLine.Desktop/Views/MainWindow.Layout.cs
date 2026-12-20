@@ -238,6 +238,8 @@ public partial class MainWindow
     private async void QuietStartChanged(object sender, RoutedEventArgs e)
     {
         var enable = QuietStartCheck.IsChecked == true;
+        // Also skips the change made below when the box returns to the real state.
+        if (!_ready || enable == QuietHelper.Enabled) return;
         QuietStartCheck.IsEnabled = false;
         Feedback.Text = T("AwaitingPermission");
         var done = await Task.Run(() => QuietHelper.Elevate(enable ? QuietHelper.InstallArgument : QuietHelper.RemoveArgument));
