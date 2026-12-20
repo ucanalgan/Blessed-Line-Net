@@ -1,4 +1,4 @@
-# BlessedLine 0.8.0-preview sürüm notları (taslak)
+# BlessedLine 0.8.0-preview sürüm notları
 
 0.7.1-preview sonrasındaki PR #11–#19.
 
@@ -21,9 +21,3 @@
 ## İç değişiklikler
 - `BlessedLine.Desktop` klasörleri Views, Networking, Policy, Tray ve Settings olarak düzenlendi. `MainWindow` parçalandı.
 - Çekirdek testleri 36’dan 70’e çıktı.
-
-## Yayımdan önce
-- Yeni 9 dil metni hâlâ İngilizce olabilir (`python3 tests/ci/check_repository.py` sayıyı gösterir).
-- Windows paketlerini CI’ın `windows-package` işinden veya `dotnet publish` ile üret, SHA-256 manifestini hazırla.
-- README, `docs/README.en.md` ve `site/index.html` indirme bağlantıları yayından sonra 0.8.0’a çekilir.
-- Linux paketi 0.6.1’de kaldı.
