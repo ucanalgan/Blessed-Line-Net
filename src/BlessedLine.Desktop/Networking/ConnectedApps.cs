@@ -15,6 +15,7 @@ internal static class ConnectedApps
 
     private static SecurityIdentifier? GetCurrentSid()
     {
+        if (QuietHelper.ServedUser is { } served) return served;
         using var identity = WindowsIdentity.GetCurrent();
         return identity.User;
     }

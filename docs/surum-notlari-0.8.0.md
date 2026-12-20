@@ -16,6 +16,7 @@
 - **Aktif İndirmeler.** En yoğun indirme yapan üç uygulama, sırası sık değişmeyen ve katlanabilen bir bölümde.
 - **Sade küçük panel.** Küçültünce her zaman küçük çubuk açılır, aktif indirmeler ok ile gösterilir. İndirme ve yükleme simgeleri yenilendi.
 - **Doğru ping.** Yerel ağ geçidi yerine internete gidiş dönüş süresi ölçülür, ping engelliyse TCP kullanılır.
+- **11 dil tamamlandı.** Her dilin kendi dosyası var, eksik çeviriler eklendi.
 
 ## İç değişiklikler
 - `BlessedLine.Desktop` klasörleri Views, Networking, Policy, Tray ve Settings olarak düzenlendi. `MainWindow` parçalandı.
