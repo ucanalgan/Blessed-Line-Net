@@ -25,7 +25,7 @@ internal sealed class ApplicationTraffic : IDisposable
     private readonly object _gate = new();
     private readonly Dictionary<int, ProcessIdentity> _processes = new();
     private readonly Dictionary<int, Launch> _launches = new();
-    private readonly int _desktop = CurrentSession();
+    private readonly int _desktop;
     private readonly Dictionary<string, AppTraffic> _traffic = new(StringComparer.OrdinalIgnoreCase);
     private readonly Thread _worker;
     private TraceEventSession? _session;
@@ -45,8 +45,10 @@ internal sealed class ApplicationTraffic : IDisposable
         return process.SessionId;
     }
 
-    public ApplicationTraffic()
+    /// <param name="session">Session whose programs may be named; the helper itself can live in session 0.</param>
+    public ApplicationTraffic(int? session = null)
     {
+        _desktop = session ?? CurrentSession();
         _worker = new Thread(ReadEvents) { IsBackground = true, Name = "BlessedLine ETW" };
         _worker.Start();
     }
@@ -70,8 +72,7 @@ internal sealed class ApplicationTraffic : IDisposable
         // Reusing the name for this desktop session also recovers our logger after a crash.
         try
         {
-            using var process = Process.GetCurrentProcess();
-            using var session = new TraceEventSession($"BlessedLine.ApplicationTraffic.{process.SessionId}") { BufferSizeMB = 8 };
+            using var session = new TraceEventSession($"BlessedLine.ApplicationTraffic.{_desktop}") { BufferSizeMB = 8 };
             session.EnableKernelProvider(KernelTraceEventParser.Keywords.NetworkTCPIP | KernelTraceEventParser.Keywords.Process |
                 KernelTraceEventParser.Keywords.ImageLoad);
             var parser = session.Source.Kernel;

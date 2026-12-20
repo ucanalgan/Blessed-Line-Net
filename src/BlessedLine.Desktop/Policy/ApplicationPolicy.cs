@@ -34,7 +34,10 @@ internal static class ApplicationPolicy
     {
         "svchost.exe", "System", "lsass.exe", "services.exe", "winlogon.exe", "csrss.exe", "smss.exe",
         "wininit.exe", "fontdrvhost.exe", "dwm.exe", "RuntimeBroker.exe", "ApplicationFrameHost.exe",
-        "BlessedLine.exe"
+        "BlessedLine.exe",
+        // Cutting off protection or updates would help malware, so no request may do it.
+        "MsMpEng.exe", "MpDefenderCoreService.exe", "NisSrv.exe", "MpCmdRun.exe", "SecurityHealthService.exe", "smartscreen.exe",
+        "MoUsoCoreWorker.exe", "UsoClient.exe", "TrustedInstaller.exe"
     };
 
     internal static bool IsControllable(string? path)
@@ -156,7 +159,8 @@ internal static class ApplicationPolicy
             "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; $PSModuleAutoLoadingPreference = 'None'; " +
             $"$env:PSModulePath = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('{modules64}')); " +
             $"$module = [IO.Path]::Combine($env:PSModulePath, '{module}', '{module}.psd1'); " +
-            missing + "Import-Module -Name $module; " + script));
+            // Failures throw; without the explicit exit, a query that finds no rule would end with code 1.
+            missing + "Import-Module -Name $module; " + script + "; exit 0"));
         var start = new ProcessStartInfo(executable, $"-NoLogo -NoProfile -NonInteractive -EncodedCommand {encoded}")
         {
             UseShellExecute = false,
@@ -169,7 +173,7 @@ internal static class ApplicationPolicy
         using var process = Process.Start(start) ?? throw new InvalidOperationException("Windows PowerShell");
         var output = process.StandardOutput.ReadToEndAsync();
         var error = process.StandardError.ReadToEndAsync();
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(40));
         try { await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false); }
         catch (OperationCanceledException)
         {

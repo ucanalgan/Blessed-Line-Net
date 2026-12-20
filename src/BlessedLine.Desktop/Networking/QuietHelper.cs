@@ -11,8 +11,10 @@ namespace BlessedLine.Desktop;
 /// <summary>
 /// Lets the elevated measurement helper start without a UAC prompt, after the user allowed it once.
 /// A scheduled task runs a copy kept under Program Files, where only administrators can write, so nothing
-/// that can merely change the portable folder gains elevation. The copy only serves the desktop executable and
-/// account recorded at setup, and only through the typed protocol in <see cref="TrafficHelper"/>.
+/// that can merely change the portable folder gains elevation. The task runs as SYSTEM rather than as the elevated
+/// user: a user task inherits HKCU environment variables, and .NET loads code named there (startup hooks, profilers).
+/// The copy only serves the desktop executable and account recorded at setup, through the typed protocol in
+/// <see cref="TrafficHelper"/>.
 /// </summary>
 internal static class QuietHelper
 {
@@ -21,7 +23,7 @@ internal static class QuietHelper
     internal const string RemoveArgument = "--remove-helper";
 
     // Raise when the helper protocol or capture code changes; the next start then refreshes the copy with one prompt.
-    private const int Revision = 2;
+    private const int Revision = 3;
     private const string TaskName = "BlessedLine Helper";
     private const int MaximumFiles = 1000;
     private const long MaximumBytes = 500L * 1024 * 1024;
@@ -31,18 +33,26 @@ internal static class QuietHelper
     private static readonly string Executable = Path.Combine(Folder, "BlessedLine.exe");
     private static readonly string OwnerFile = Path.Combine(Folder, "owner.json");
 
-    private sealed record Owner(int Revision, string User, string Desktop);
+    // Runtime makes a .NET security update reach the privileged copy too.
+    private sealed record Owner(int Revision, string User, string Desktop, string? Runtime = null);
 
     /// <summary>The user turned prompt-free measurement on for this account.</summary>
     internal static bool Enabled => ReadOwner() is { } owner && owner.User == CurrentUser();
 
     private static bool Current => ReadOwner() is { Revision: Revision } owner && owner.User == CurrentUser() &&
+        owner.Runtime == Environment.Version.ToString() &&
         string.Equals(owner.Desktop, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The desktop executable this helper may serve.</summary>
-    internal static string? ExpectedDesktop => IsHelperPath(Environment.ProcessPath) ? ReadOwner()?.Desktop : Environment.ProcessPath;
+    internal static string? ExpectedDesktop => IsCopy ? ReadOwner()?.Desktop : Environment.ProcessPath;
 
-    internal static bool IsHelper(int pid) => IsHelperPath(ConnectedApps.AnyImagePath(pid));
+    /// <summary>True inside the privileged copy.</summary>
+    internal static bool IsCopy => IsHelperPath(Environment.ProcessPath);
+
+    /// <summary>The account the privileged copy works for; null in the desktop app.</summary>
+    internal static SecurityIdentifier? ServedUser => IsCopy && ReadOwner() is { } owner ? new(owner.User) : null;
+
+    private static bool IsHelper(int pid) => IsHelperPath(ConnectedApps.AnyImagePath(pid));
 
     private static bool IsHelperPath(string? path) => string.Equals(path, Executable, StringComparison.OrdinalIgnoreCase);
 
@@ -117,7 +127,7 @@ internal static class QuietHelper
             file.CopyTo(target, overwrite: true);
         }
         Register(user);
-        File.WriteAllText(OwnerFile, JsonSerializer.Serialize(new Owner(Revision, user, desktop)));
+        File.WriteAllText(OwnerFile, JsonSerializer.Serialize(new Owner(Revision, user, desktop, Environment.Version.ToString())));
     }
 
     private static void Register(string user)
@@ -126,9 +136,8 @@ internal static class QuietHelper
         var definition = new XElement(ns + "Task", new XAttribute("version", "1.2"),
             new XElement(ns + "RegistrationInfo",
                 new XElement(ns + "Description", "Starts BlessedLine's traffic measurement without asking for administrator permission each time.")),
-            new XElement(ns + "Principals", new XElement(ns + "Principal", new XAttribute("id", "User"),
-                new XElement(ns + "UserId", user),
-                new XElement(ns + "LogonType", "InteractiveToken"),
+            new XElement(ns + "Principals", new XElement(ns + "Principal", new XAttribute("id", "System"),
+                new XElement(ns + "UserId", "S-1-5-18"),
                 new XElement(ns + "RunLevel", "HighestAvailable"))),
             new XElement(ns + "Settings",
                 new XElement(ns + "MultipleInstancesPolicy", "Parallel"),
@@ -137,12 +146,12 @@ internal static class QuietHelper
                 new XElement(ns + "AllowStartOnDemand", true),
                 new XElement(ns + "ExecutionTimeLimit", "PT0S"),
                 new XElement(ns + "Priority", 6)),
-            new XElement(ns + "Actions", new XAttribute("Context", "User"), new XElement(ns + "Exec",
+            new XElement(ns + "Actions", new XAttribute("Context", "System"), new XElement(ns + "Exec",
                 new XElement(ns + "Command", Executable),
                 new XElement(ns + "Arguments", $"{TaskArgument} $(Arg0) $(Arg1) $(Arg2)"))));
         // Administrators own the task; the user may read and start it but not change what it runs.
         var access = $"D:P(A;;FA;;;BA)(A;;FA;;;SY)(A;;GRGX;;;{user})";
-        WithTasks(folder => folder.RegisterTask(TaskName, definition.ToString(), 6, null, null, 3, access));
+        WithTasks(folder => folder.RegisterTask(TaskName, definition.ToString(), 6, "SYSTEM", null, 5, access));
     }
 
     private static void Remove()

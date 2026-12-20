@@ -41,12 +41,14 @@ internal sealed class TrafficHelper(bool captureTraffic) : IDisposable
             security.SetOwner(user);
             security.SetAccessRuleProtection(true, false);
             security.AddAccessRule(new PipeAccessRule(user, PipeAccessRights.FullControl, AccessControlType.Allow));
+            security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
+                PipeAccessRights.FullControl, AccessControlType.Allow));
             using var pipe = NamedPipeServerStreamAcl.Create($"BlessedLine-{id:N}", PipeDirection.InOut, 1,
                 PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.FirstPipeInstance, 0, 0, security);
             var executable = Environment.ProcessPath ?? throw new InvalidOperationException();
             var mode = Capturing ? "--traffic" : "--policy-only";
             var quiet = await Task.Run(() => QuietHelper.TryStart(mode, id), token).ConfigureAwait(false) &&
-                await ConnectAsync(pipe, QuietHelper.IsHelper, token).ConfigureAwait(false);
+                await ConnectAsync(pipe, IsServiceSession, token).ConfigureAwait(false);
             if (!quiet)
             {
                 using var process = await Task.Run(() => Process.Start(new ProcessStartInfo(executable, $"{mode} {id:N} {Environment.ProcessId}")
@@ -159,8 +161,8 @@ internal sealed class TrafficHelper(bool captureTraffic) : IDisposable
             PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
         await pipe.ConnectAsync(10000).ConfigureAwait(false);
         if (!GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var server) || server != parent ||
-            !IsDesktopPeer(parent)) return;
-        using var capture = captureTraffic ? new ApplicationTraffic() : null;
+            DesktopSession(parent) is not { } session) return;
+        using var capture = captureTraffic ? new ApplicationTraffic(session) : null;
         using var reader = new PipeReader(pipe, 16_384);
         using var writer = new StreamWriter(pipe, leaveOpen: true) { AutoFlush = true };
         using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(1500));
@@ -194,17 +196,31 @@ internal sealed class TrafficHelper(bool captureTraffic) : IDisposable
         }
     }
 
-    private static bool IsDesktopPeer(int pid)
+    // Windows does not let the desktop app inspect a SYSTEM process, but nothing the user starts runs in session 0.
+    // Process.SessionId needs no access to the process itself, unlike ProcessIdToSessionId.
+    private static bool IsServiceSession(int pid)
     {
-        if (pid <= 0 || pid == Environment.ProcessId) return false;
+        try
+        {
+            using var process = Process.GetProcessById(pid);
+            return process.SessionId == 0;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception) { return false; }
+    }
+
+    /// <summary>Session of the desktop app behind the pipe, or null when it is not the expected program and account.</summary>
+    private static int? DesktopSession(int pid)
+    {
+        if (pid <= 0 || pid == Environment.ProcessId) return null;
         try
         {
             using var peer = Process.GetProcessById(pid);
             using var current = Process.GetCurrentProcess();
-            return peer.SessionId == current.SessionId && string.Equals(
-                ConnectedApps.ImagePath(pid), QuietHelper.ExpectedDesktop, StringComparison.OrdinalIgnoreCase);
+            var session = peer.SessionId;
+            return (QuietHelper.IsCopy ? session != 0 : session == current.SessionId) && QuietHelper.ExpectedDesktop is { } expected &&
+                string.Equals(ConnectedApps.ImagePath(pid), expected, StringComparison.OrdinalIgnoreCase) ? session : null;
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception) { return false; }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception) { return null; }
     }
 
     private sealed class PipeReader(Stream stream, int limit) : IDisposable
