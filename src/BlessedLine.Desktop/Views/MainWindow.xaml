@@ -162,6 +162,9 @@
                             <CheckBox x:Name="QuietStartCheck" Click="QuietStartChanged" ToolTip="{DynamicResource L_QuietStartHint}" Margin="0,0,0,10"><TextBlock Text="{DynamicResource L_QuietStart}" TextWrapping="Wrap"/></CheckBox>
                             <CheckBox x:Name="UsageColors" Content="{DynamicResource L_UsageColors}" Checked="UsageColorsChanged"
                                       Unchecked="UsageColorsChanged" ToolTip="{DynamicResource L_UsageLegend}" Margin="0,0,0,10"/>
+                            <CheckBox x:Name="UpdateCheck" Checked="UpdateCheckChanged" Unchecked="UpdateCheckChanged" Margin="0,0,0,6"><TextBlock Text="{DynamicResource L_UpdateDaily}" TextWrapping="Wrap"/></CheckBox>
+                            <Button x:Name="UpdateButton" Content="{DynamicResource L_UpdateCheckNow}" Click="CheckForUpdates" HorizontalAlignment="Left"/>
+                            <TextBlock x:Name="UpdateStatus" FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,3,0,10"/>
                             <Expander x:Name="PresentationOptions" Header="{DynamicResource L_PresentationOptions}">
                                 <StackPanel Margin="4,6,4,0">
                                     <CheckBox x:Name="MiniTrafficCheck" Checked="PresentationChanged" Unchecked="PresentationChanged" Margin="0,0,0,4"><TextBlock Text="{DynamicResource L_MiniTrafficIndicators}" TextWrapping="Wrap"/></CheckBox>

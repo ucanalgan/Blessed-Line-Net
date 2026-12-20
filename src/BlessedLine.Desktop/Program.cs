@@ -29,5 +29,6 @@ internal static class Program
         var app = new App();
         app.InitializeComponent();
         app.Run();
+        UpdateRestart.Run();
     }
 }
