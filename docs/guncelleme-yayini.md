@@ -2,6 +2,20 @@
 
 BlessedLine, GitHub’daki en yeni yayında `update-win-x64.json` (veya `update-win-x86.json`) dosyasını arar. Bu dosya yayındaki her dosyanın SHA-256 özetini içerir ve `.sig` dosyasıyla imzalıdır. Yalnızca BlessedLine’ın kendi dosyaları değiştiyse küçük paket (`-app.zip`, yaklaşık 0,7 MB), .NET dosyaları da değiştiyse tam paket (`-full.zip`, yaklaşık 70 MB) indirilir.
 
+## Yayındaki dosyalar
+
+| Dosya | Kime |
+| :--- | :--- |
+| `BlessedLine-<sürüm>-Setup-x64.exe` | Çoğu kişi için kurulum programı. Yönetici izni istemez, `%LOCALAPPDATA%\Programs\BlessedLine` klasörüne kurar ve uygulama içinden güncellenir. |
+| `BlessedLine-<sürüm>-win-x64.7z` | Kurulumsuz (taşınabilir) sürüm |
+| `BlessedLine-<sürüm>-win-x86.7z` | 32 bit Windows 10 |
+| `update-*.json`, `.sig`, `-app.zip`, `-full.zip` | Uygulama içi güncelleme |
+| `BlessedLine-<sürüm>-SHA256SUMS.txt` | Dosya denetimi |
+
+Sürüm notunun başına kurulum programının doğrudan bağlantısını koy. GitHub güncelleme dosyalarını listede gizleyemez.
+
+Kaldırıcı yönetici iznini yalnızca uygulama engeli, yükleme sınırı veya ölçüm yardımcısı kurulu kaldıysa ister.
+
 ## İmza anahtarı
 
 Özel anahtar depoya veya GitHub’a konmaz. Açık anahtar `src/BlessedLine.Desktop/Updates/AppUpdater.cs` içindedir. Özel anahtar kaybolursa kurulu kopyalar yeni güncellemeleri kabul etmez ve kullanıcıların yeni sürümü elle indirmesi gerekir. Anahtarın yedeğini güvenli bir yerde tut.
