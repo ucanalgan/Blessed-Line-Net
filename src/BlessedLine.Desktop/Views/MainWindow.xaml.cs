@@ -289,7 +289,12 @@ public partial class MainWindow : Window
                 var notification = counter.Add(sample.Received, sample.Sent);
                 _wifi.CheckLimit(counter, previous);
                 if (notification is null)
+                {
+                    if (EarlyQuotaWarning.Check(counter, _settings, _tray) is not { } forecast) continue;
+                    Feedback.Text = forecast;
+                    Save();
                     continue;
+                }
 
                 Feedback.Text = _notifications.Notify(counter, notification.Value);
                 Save();

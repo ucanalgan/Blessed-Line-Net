@@ -19,6 +19,7 @@ internal sealed class WindowStateData
     public bool TaskbarQuota { get; set; } = true;
     public bool TrayStatus { get; set; } = true;
     public bool NotifyNetworkChanges { get; set; }
+    public bool ForecastWarnings { get; set; } = true;
     public bool MainDetails { get; set; } = true;
     public bool BusyAppsOpen { get; set; } = true;
     public WifiQuota? ArmedWifi { get; set; }

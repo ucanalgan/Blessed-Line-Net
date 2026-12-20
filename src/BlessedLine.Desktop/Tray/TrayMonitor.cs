@@ -39,6 +39,7 @@ internal sealed class TrayMonitor : IDisposable
 
     private void Sample(object? sender, EventArgs args)
     {
+        AdvancePeriods();
         _usage.RecordApps(_policies.MeasureInTray(), _settings.AutoMeasureApplications || _policies.HasByteBudgets);
         _usage.Flush(force: false);
         try
@@ -74,7 +75,11 @@ internal sealed class TrayMonitor : IDisposable
                 var previous = counter.UsedBytes;
                 var result = counter.Add(sample.Received, sample.Sent);
                 _wifi.CheckLimit(counter, previous);
-                if (result is not { } notification) continue;
+                if (result is not { } notification)
+                {
+                    notify |= EarlyQuotaWarning.Check(counter, _settings, _tray) is not null;
+                    continue;
+                }
                 _notifications.Notify(counter, notification);
                 notify = true;
             }
@@ -100,6 +105,22 @@ internal sealed class TrayMonitor : IDisposable
             _tray.UpdateBadge(_usage.DisplayState(_settings.Counter), _settings.TrayStatus);
             Debug.WriteLine(ex);
         }
+    }
+
+    // The main window does the same; without it nobody else would start a new daily or monthly quota.
+    private void AdvancePeriods()
+    {
+        var now = DateTimeOffset.Now;
+        var advanced = false;
+        foreach (var counter in _settings.SavedCounters!)
+        {
+            if (!counter.AdvancePeriod(now)) continue;
+            advanced = true;
+            if (_settings.WifiRecovery?.Counter == counter.Id && _wifi.Restore() is { } error) _tray.Notify(error);
+        }
+        if (!advanced) return;
+        _dirty = true;
+        Flush();
     }
 
     private void Flush()

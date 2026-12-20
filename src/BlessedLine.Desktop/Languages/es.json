@@ -259,6 +259,8 @@
   "ForecastUnderHour": "< 1 h",
   "ForecastHours": "~{0} h",
   "ForecastDays": "~{0} d",
+  "ForecastWarning": "{0}: a este ritmo, la cuota puede agotarse el {1}. Se renueva el {2}.",
+  "ForecastNotify": "Avisar si la cuota mensual se agotará antes de tiempo",
   "SystemTraffic": "Sistema de Windows",
   "WifiOtherNetwork": "Este contador pertenece a otra red. Conéctese primero a esa red.",
   "WifiArmedFull": "Activado, pero la cuota ya está agotada. Se aplicará al añadir cuota o reiniciar el contador.",

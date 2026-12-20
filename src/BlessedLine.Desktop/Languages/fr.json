@@ -259,6 +259,8 @@
   "ForecastUnderHour": "< 1 h",
   "ForecastHours": "~{0} h",
   "ForecastDays": "~{0} j",
+  "ForecastWarning": "{0} : à ce rythme, le quota risque d’être épuisé le {1}. Renouvellement le {2}.",
+  "ForecastNotify": "Avertir si le quota mensuel risque d’être épuisé trop tôt",
   "SystemTraffic": "Système Windows",
   "WifiOtherNetwork": "Ce compteur appartient à un autre réseau. Connectez-vous d’abord à ce réseau.",
   "WifiArmedFull": "Activé, mais le quota est déjà atteint. Prend effet après un ajout de quota ou une remise à zéro.",
