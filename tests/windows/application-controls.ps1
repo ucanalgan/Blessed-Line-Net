@@ -86,6 +86,17 @@ function FixtureRow {
     return $name
 }
 
+# The rule is saved before the row redraws its icon, so wait for the label.
+function QuickIcon([string] $label) {
+    for ($i = 0; $i -lt 40; $i++) {
+        $row = FixtureRow
+        $icon = if ($row) { ByName $row $label }
+        if ($icon) { return $icon }
+        Start-Sleep -Milliseconds 250
+    }
+    throw "The row did not offer '$label'."
+}
+
 function MouseAt($element, [uint32] $down, [uint32] $up, [int] $clicks) {
     $bounds = $element.Current.BoundingRectangle
     $null = [TestInput]::SetForegroundWindow([IntPtr]$script:app.MainWindowHandle)
@@ -189,14 +200,14 @@ try {
     Check ((Fixture-Request) -ne 0) 'Internet connection is actually blocked'
     Check ((Invoke-WebRequest $uri -TimeoutSec 12).StatusCode -eq 200) 'An unrelated process still reaches the Internet'
 
+    Wait-Check { $null -ne (ById $ui::RootElement 'AppQuotaInput') } 'Application details are still open'
     $detail = (ById $ui::RootElement 'AppQuotaInput')
     $walker = [System.Windows.Automation.TreeWalker]::RawViewWalker
     while ($detail -and $detail.Current.ControlType -ne [System.Windows.Automation.ControlType]::Window) {
         $detail = $walker.GetParent($detail)
     }
     $detail.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
-    $quick = ByName (FixtureRow) 'İnterneti geri aç'
-    $quick.GetCurrentPattern($invoke).Invoke()
+    (QuickIcon 'İnterneti geri aç').GetCurrentPattern($invoke).Invoke()
     Wait-Check { (FixtureRule).BudgetBlocked -ne $true -and (FixtureRule).QuotaBytes -eq 0 } 'Quick icon restores connectivity and clears the reached quota'
     Check ((Fixture-Request) -eq 0) 'Restored application can connect again'
 
@@ -209,8 +220,7 @@ try {
         $ui::IsGridItemPatternAvailableProperty, $true))
     Check ($gridItem.GetCurrentPattern([System.Windows.Automation.GridItemPattern]::Pattern).Current.Row -eq 0) 'Favorite is at the top of the grid'
 
-    $quick = ByName (FixtureRow) 'İnterneti kes'
-    $quick.GetCurrentPattern($invoke).Invoke()
+    (QuickIcon 'İnterneti kes').GetCurrentPattern($invoke).Invoke()
     Wait-Check { (FixtureRule).Blocked -eq $true } 'Quick icon blocks manually without opening details'
     New-NetFirewallRule -Name $sentinel -DisplayName $sentinel -Enabled False -Direction Outbound -Action Block | Out-Null
     (ById $window 'ClearPoliciesButton').GetCurrentPattern($invoke).Invoke()
