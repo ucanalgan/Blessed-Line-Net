@@ -81,24 +81,11 @@
                         </StackPanel>
                     </Expander>
                     <TextBlock Text="{DynamicResource L_InsightsLinkDescription}" TextWrapping="Wrap" Margin="0,0,0,6"/>
-                    <DockPanel Margin="0,0,0,18">
+                    <DockPanel>
                         <Button x:Name="LinkNetworkButton" DockPanel.Dock="Right" Content="{DynamicResource L_InsightsLink}"
                                 Click="LinkNetwork" Margin="6,0,0,0"/>
                         <ComboBox x:Name="LinkProfile" AutomationProperties.Name="{DynamicResource L_InsightsLink}"/>
                     </DockPanel>
-                    <TextBlock Text="GSB WiFi" FontWeight="Bold" Margin="0,0,0,6"/>
-                    <TextBlock Text="{DynamicResource L_InsightsGsbHint}" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                    <TextBlock Text="{DynamicResource L_InsightsGsbBefore}"/>
-                    <DockPanel Margin="0,4,0,8">
-                        <Button x:Name="GsbStart" DockPanel.Dock="Right" Content="{DynamicResource L_Start}" Click="StartGsb" Margin="6,0,0,0"/>
-                        <TextBox x:Name="GsbBefore" MaxLength="16" AutomationProperties.Name="{DynamicResource L_InsightsGsbBefore}"/>
-                    </DockPanel>
-                    <TextBlock Text="{DynamicResource L_InsightsGsbAfter}"/>
-                    <DockPanel Margin="0,4,0,8">
-                        <Button x:Name="GsbEnd" DockPanel.Dock="Right" Content="{DynamicResource L_InsightsCompare}" Click="EndGsb" Margin="6,0,0,0"/>
-                        <TextBox x:Name="GsbAfter" MaxLength="16" AutomationProperties.Name="{DynamicResource L_InsightsGsbAfter}"/>
-                    </DockPanel>
-                    <TextBlock x:Name="GsbResult" TextWrapping="Wrap"/>
                 </StackPanel>
             </ScrollViewer>
         </TabItem>
@@ -107,7 +94,7 @@
                 <StackPanel Margin="10">
                     <TextBlock Text="{DynamicResource L_InsightsPingTarget}" TextWrapping="Wrap" Margin="0,0,0,5"/>
                     <DockPanel Margin="0,0,0,10">
-                        <Button DockPanel.Dock="Right" Content="{DynamicResource L_Apply}" Click="ApplyTarget" Margin="6,0,0,0"/>
+                        <Button x:Name="ApplyPingHost" DockPanel.Dock="Right" Content="{DynamicResource L_Apply}" Click="ApplyTarget" Margin="6,0,0,0"/>
                         <TextBox x:Name="PingHost" MaxLength="64" AutomationProperties.Name="{DynamicResource L_InsightsPingTarget}"/>
                     </DockPanel>
                     <Border x:Name="PingChart" Height="112" Margin="0,0,0,8"/>

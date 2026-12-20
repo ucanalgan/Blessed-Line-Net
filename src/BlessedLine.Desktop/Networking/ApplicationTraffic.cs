@@ -24,6 +24,8 @@ internal sealed class ApplicationTraffic : IDisposable
     private const string Unattributed = "<unknown>";
     private readonly object _gate = new();
     private readonly Dictionary<int, ProcessIdentity> _processes = new();
+    private readonly Dictionary<int, Launch> _launches = new();
+    private readonly int _desktop = CurrentSession();
     private readonly Dictionary<string, AppTraffic> _traffic = new(StringComparer.OrdinalIgnoreCase);
     private readonly Thread _worker;
     private TraceEventSession? _session;
@@ -33,6 +35,15 @@ internal sealed class ApplicationTraffic : IDisposable
     private string _status = "MeasurementStarting";
 
     private sealed record ProcessIdentity(string? Path, DateTime StartedUtc, DateTime RetryAfterUtc = default, bool Service = false);
+
+    /// <summary>What the kernel reported when a process started; still known after a short-lived process has exited.</summary>
+    private sealed record Launch(int Session, DateTime StartedUtc, string? Path = null);
+
+    private static int CurrentSession()
+    {
+        using var process = Process.GetCurrentProcess();
+        return process.SessionId;
+    }
 
     public ApplicationTraffic()
     {
@@ -61,9 +72,22 @@ internal sealed class ApplicationTraffic : IDisposable
         {
             using var process = Process.GetCurrentProcess();
             using var session = new TraceEventSession($"BlessedLine.ApplicationTraffic.{process.SessionId}") { BufferSizeMB = 8 };
-            session.EnableKernelProvider(KernelTraceEventParser.Keywords.NetworkTCPIP | KernelTraceEventParser.Keywords.Process);
+            session.EnableKernelProvider(KernelTraceEventParser.Keywords.NetworkTCPIP | KernelTraceEventParser.Keywords.Process |
+                KernelTraceEventParser.Keywords.ImageLoad);
             var parser = session.Source.Kernel;
-            parser.ProcessStart += e => _processes.Remove(e.ProcessID);
+            parser.ProcessStart += e =>
+            {
+                _processes.Remove(e.ProcessID);
+                if (_launches.Count >= 4096) _launches.Clear();
+                _launches[e.ProcessID] = new(e.SessionID, e.TimeStamp.ToUniversalTime());
+            };
+            // The first image a new process maps is its own executable.
+            parser.ImageLoad += e =>
+            {
+                if (_launches.TryGetValue(e.ProcessID, out var launch) && launch.Path is null &&
+                    e.FileName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                    _launches[e.ProcessID] = launch with { Path = e.FileName };
+            };
             parser.ProcessStop += e => _processes.Remove(e.ProcessID);
             // TraceEvent repairs ProcessID from the TCP/UDP event payload in Fixup.
             parser.TcpIpSend += e => Observe(e.ProcessID, e.TimeStamp, e.saddr, e.daddr, e.size, upload: true);
@@ -148,6 +172,9 @@ internal sealed class ApplicationTraffic : IDisposable
         {
             found = new ProcessIdentity(null, DateTime.MaxValue, now.AddSeconds(2));
         }
+        if (found.Path is null && _launches.TryGetValue(pid, out var started) && started.Path is { } image &&
+            Path.IsPathFullyQualified(image) && (started.Session == _desktop || started.Session == 0))
+            found = new ProcessIdentity(image, started.StartedUtc, Service: started.Session == 0);
         _processes[pid] = found;
         return found;
     }

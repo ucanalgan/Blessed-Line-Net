@@ -86,6 +86,7 @@ public partial class MainWindow : Window
             }
         };
         Applications.ItemsSource = _rows;
+        BusyItems.ItemsSource = _busyRows;
         Counters.ItemsSource = _counters;
         SizeChanged += (_, _) =>
         {
@@ -120,7 +121,6 @@ public partial class MainWindow : Window
             _counters.Add(counter);
         Counters.SelectedItem = _counters.FirstOrDefault(item => item.Id == _settings.Counter?.Id) ?? _counters.FirstOrDefault();
         PinDetails.IsChecked = _settings.MainDetails;
-        PinMiniDetails.IsChecked = _settings.MiniDetails;
         InitializePresentation();
         StartupCheck.IsChecked = _settings.StartWithWindows;
         AutoMeasureCheck.IsChecked = _settings.AutoMeasureApplications;
@@ -129,7 +129,7 @@ public partial class MainWindow : Window
 
         (_settings.Theme == "Win7" ? AeroThemeOption : XpThemeOption).IsChecked = true;
         SetTheme();
-        _details = _mini ? _settings.MiniDetails : _settings.MainDetails || Environment.GetCommandLineArgs().Contains("--handoff");
+        _details = !_mini && _settings.MainDetails || Environment.GetCommandLineArgs().Contains("--handoff");
         SetupAppControls();
         _ready = true;
         _usage.ProfileChanged += SyncNetworkCounters;
@@ -328,6 +328,7 @@ public partial class MainWindow : Window
         foreach (var (key, row) in _byApplication)
             if (!_updated.Contains(key))
                 row.Update(null, seconds);
+        SampleBusyApps(batch, seconds);
     }
 
     private async Task DiscoverAsync()
@@ -441,7 +442,6 @@ public partial class MainWindow : Window
         NetworkChange.NetworkAddressChanged -= NetworkChanged;
         _usage.ProfileChanged -= SyncNetworkCounters;
         _timer.Stop();
-        _ping.Dispose();
         _policies.Changed -= RefreshPolicyRows;
         _policies.Failed -= ReportPolicyError;
         if (_ready) _wifi.Restore(reconnect: false);

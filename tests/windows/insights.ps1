@@ -78,12 +78,6 @@ try {
     $profile = (Get-Content $state -Raw | ConvertFrom-Json).NetworkProfiles | Where-Object Alias -eq 'Örnek ağ'
     if (!$profile -or $profile.Color -ne 2) { throw 'The network alias and color did not persist.' }
     $networkLook.Collapse()
-    (Wait-Visible 'GsbBefore').GetCurrentPattern($value).SetValue('1000')
-    Invoke-Control 'GsbStart'
-    (Wait-Visible 'GsbAfter').GetCurrentPattern($value).SetValue('999')
-    Invoke-Control 'GsbEnd'
-    if ((Wait-Visible 'GsbResult').Current.Name -notlike '*1,00 MB*') { throw 'GSB comparison did not use the two portal values.' }
-    Write-Host 'The portal comparison calculated a 1 MB quota difference.'
     (Wait-Visible 'PingPage').GetCurrentPattern($select).Select()
     $null = Wait-Visible 'PingHost'
     $null = Wait-Visible 'PingStats'

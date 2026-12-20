@@ -43,6 +43,7 @@ internal sealed class UsageMonitor(WindowStateData settings, AdapterMeter meter)
     internal long DownloadRate { get; private set; }
     internal long UploadRate { get; private set; }
     internal PingHistory Pings { get; } = new();
+    internal string PingDetail { get; set; } = "";
     internal event Action? ProfileChanged;
     internal event Action? NetworkSwitched;
     internal bool NetworkReady => Selected is not null && _seenUsage;

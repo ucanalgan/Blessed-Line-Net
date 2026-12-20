@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.IO;
 using System.Net;
-using System.Net.NetworkInformation;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -15,7 +14,6 @@ public partial class InsightsWindow : Window
     public sealed record TimelineRow(UsagePoint Point, string Period, string Download, string Upload, string Quality);
     public sealed record RankRow(string Name, string Download, string Upload);
     private sealed record ViewOption(string Name, string Prefix) { public override string ToString() => Name; }
-    private sealed record QuotaSample(int Generation, long PortalRemaining, long Received, long Sent);
     private readonly UsageMonitor _usage;
     private readonly WindowStateData _settings;
     private readonly Func<bool> _save;
@@ -25,7 +23,6 @@ public partial class InsightsWindow : Window
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
     private bool _ready, _closed, _ignoreHistory;
     private int _historyRequest, _rankRequest;
-    private QuotaSample? _baseline;
 
     internal InsightsWindow(UsageMonitor usage, WindowStateData settings, Func<bool> save, Action group)
     {
@@ -267,52 +264,6 @@ public partial class InsightsWindow : Window
         catch (Exception ex) when (HistoryFailure(ex)) { if (!_closed) HistoryStatus.Text = T("InsightsStorage"); }
     }
 
-    private (long Received, long Sent)? ReadConnection()
-    {
-        if (_usage.Selected is not { } adapter) return null;
-        _usage.RefreshNetwork(adapter);
-        if (_usage.Profile is null) return null;
-        try
-        {
-            var stats = adapter.Interface.GetIPStatistics();
-            return (stats.BytesReceived, stats.BytesSent);
-        }
-        catch (NetworkInformationException) { return null; }
-    }
-
-    private void StartGsb(object sender, RoutedEventArgs args)
-    {
-        try
-        {
-            var portal = Units.ParseMegabytes(GsbBefore.Text, TextCatalog.Culture, allowZero: true);
-            if (ReadConnection() is not { } counters) { GsbResult.Text = T("NoNetwork"); return; }
-            _baseline = new(_usage.Generation, portal, counters.Received, counters.Sent);
-            GsbResult.Text = T("InsightsGsbStarted", _usage.NetworkName ?? "");
-        }
-        catch (Exception ex) when (ex is FormatException or OverflowException) { GsbResult.Text = T("InvalidLimit"); }
-    }
-
-    private void EndGsb(object sender, RoutedEventArgs args)
-    {
-        if (_baseline is not { } start || ReadConnection() is not { } counters || _usage.Generation != start.Generation ||
-            counters.Received < start.Received || counters.Sent < start.Sent)
-        { GsbResult.Text = T("InsightsGsbRestart"); return; }
-
-        try
-        {
-            var remaining = Units.ParseMegabytes(GsbAfter.Text, TextCatalog.Culture, allowZero: true);
-            if (remaining > start.PortalRemaining) { GsbResult.Text = T("InsightsGsbRestart"); return; }
-            var download = counters.Received - start.Received;
-            var upload = counters.Sent - start.Sent;
-            var portal = start.PortalRemaining - remaining;
-            GsbResult.Text = T("InsightsGsbResult", B(download), B(upload), B(portal), Difference(portal, download),
-                Difference(portal, download + upload));
-        }
-        catch (Exception ex) when (ex is FormatException or OverflowException) { GsbResult.Text = T("InvalidLimit"); }
-    }
-
-    private static string Difference(long a, long b) => (a < b ? "−" : "+") + B(Math.Abs(a - b));
-
     private void ApplyTarget(object sender, RoutedEventArgs args)
     {
         var target = PingHost.Text.Trim();
@@ -336,6 +287,7 @@ public partial class InsightsWindow : Window
             sample.DownloadRate + sample.UploadRate >= 256_000).ToArray();
         var rates = loaded.Length == 0 ? "—" :
             $"↓ {B((long)loaded.Average(sample => sample.DownloadRate))}{T("PerSecond")}   ↑ {B((long)loaded.Average(sample => sample.UploadRate))}{T("PerSecond")}";
+        if (_usage.PingDetail.Length > 0) PingStats.Text += "\n" + _usage.PingDetail;
         LoadStats.Text = T("InsightsPingLoad", Ms(summary.Idle), Ms(summary.Loaded), rates);
     }
 

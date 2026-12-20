@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Documents;
 using System.Windows.Shell;
 using BlessedLine.Core;
 
@@ -108,15 +107,13 @@ public partial class MainWindow
         var mask = (download ? 1 : 0) + (upload ? 2 : 0) + (SystemParameters.HighContrast ? 4 : 0);
         if (_miniTrafficMask == mask) return;
         _miniTrafficMask = mask;
-        SetTrafficGlyph(MiniDownloadLabel, MiniDownloadGlyph, download, 1, "MiniDownloading", "Download");
-        SetTrafficGlyph(MiniUploadLabel, MiniUploadGlyph, upload, 4, "MiniUploading", "Upload");
+        SetTrafficIcon(MiniDownloadLabel, MiniDownloadIcon, upload: false, download, "MiniDownloading", "Download");
+        SetTrafficIcon(MiniUploadLabel, MiniUploadIcon, upload: true, upload, "MiniUploading", "Upload");
     }
 
-    private void SetTrafficGlyph(TextBlock label, Run glyph, bool activeNow, int color, string active, string idle)
+    private static void SetTrafficIcon(TextBlock label, Image icon, bool upload, bool activeNow, string active, string idle)
     {
-        glyph.TextDecorations = activeNow ? TextDecorations.Underline : null;
-        if (activeNow && ThemeResources.NetworkBrush(color) is { } brush) glyph.Foreground = brush;
-        else glyph.ClearValue(TextElement.ForegroundProperty);
+        icon.Source = TrafficIcon.Get(upload, activeNow);
         var text = T(activeNow ? active : idle);
         label.ToolTip = text;
         System.Windows.Automation.AutomationProperties.SetHelpText(label, text);

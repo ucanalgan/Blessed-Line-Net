@@ -21,7 +21,7 @@ internal static class QuietHelper
     internal const string RemoveArgument = "--remove-helper";
 
     // Raise when the helper protocol or capture code changes; the next start then refreshes the copy with one prompt.
-    private const int Revision = 1;
+    private const int Revision = 2;
     private const string TaskName = "BlessedLine Helper";
     private const int MaximumFiles = 1000;
     private const long MaximumBytes = 500L * 1024 * 1024;

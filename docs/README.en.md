@@ -26,7 +26,7 @@ The **mini panel** keeps speeds and remaining quota visible in a corner of the s
 
 [![BlessedLine mini panel](gallery/mini-panel.png)](gallery/mini-panel.png)
 
-**Usage history** shows downloads and uploads separately. The same window includes application rankings, the GSB comparison and ping.
+**Usage history** shows downloads and uploads separately. The same window includes application rankings, network settings and ping.
 
 [![BlessedLine usage history](gallery/usage-history.png)](gallery/usage-history.png)
 
@@ -37,20 +37,19 @@ The gallery uses the Windows release with a sample counter and refreshes automat
 - Use the small window to see the total and remaining quota and edit the limit. Change your language or theme in **Settings**.
 
 - Double-click an application for live traffic, a transfer quota and its Windows QoS upload cap. The row icon toggles Internet access. Right-click to pin favorites and use Settings to toggle traffic colors.
-- Ping shows round-trip latency to the selected connection’s local gateway. The Wi-Fi panel shows connection and nearby network details when Windows supplies them.
+- Ping is the round trip to the Internet. It uses the faster of 1.1.1.1 and 8.8.8.8, times a connection to port 443 when the network blocks ping, and shows the median of the last five answers. Hover to see the target and the local network latency. The Wi-Fi panel shows connection and nearby network details when Windows supplies them.
 
 ## Usage and per-network quotas
 
 - Windows switches to the matching quota when the active network changes. To share one counter between two Wi-Fi names, join the second network and link it to the existing profile under **Usage → Network**. Use **Edit quota → Delete** to remove a counter. You can create a new one from the dashboard after deleting them all.
 - **Usage → History** shows download and upload separately. Select a day in the last 45 days to see its hourly traffic. **Export CSV** saves totals for the selected dates. The CSV excludes network names, IP addresses and full file paths.
 - **Usage → Applications** ranks today’s uploads and downloads or the last hour’s busiest apps. Closed apps still appear. You can group related processes in the measurement view. App rules continue to apply to individual executables.
-- Under **Usage → Network**, enter the remaining MB from the GSB portal at the start and end. Compare the portal decrease with locally measured downloads and with both directions combined.
-- **Usage → Ping** shows five minutes of gateway latency, loss and jitter. Compare idle latency with latency during normal use, or supply a different target IP.
+- **Usage → Ping** shows five minutes of Internet latency, loss and jitter. Compare idle latency with latency during normal use, or supply a different target IP.
 
 ## Appearance and notifications
 
 - In **Settings**, XP Classic offers **Olive** and **Silver** and Windows 7 Aero offers **Midnight blue**. Each theme remembers its selected palette.
-- Under **Usage → Network and GSB**, set the active network’s display name and color. Clear the display name to use the network’s own name again. The mini panel shows the display name.
+- Under **Usage → Network**, set the active network’s display name and color. Clear the display name to use the network’s own name again. The mini panel shows the display name.
 - **Settings → Appearance and notifications** controls mini panel traffic arrows, taskbar quota progress and the notification area badge. Enable the optional alert for network profile changes and choose separate sounds for low quota, reached quota and a saved quota.
 - The quota alert can show the top downloader in the last hour of measured application traffic when recent download data is available.
 
