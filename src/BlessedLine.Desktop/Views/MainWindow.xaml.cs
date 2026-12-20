@@ -124,6 +124,7 @@ public partial class MainWindow : Window
         InitializePresentation();
         StartupCheck.IsChecked = _settings.StartWithWindows;
         AutoMeasureCheck.IsChecked = _settings.AutoMeasureApplications;
+        QuietStartCheck.IsChecked = QuietHelper.Enabled;
 
         (_settings.Theme == "Win7" ? AeroThemeOption : XpThemeOption).IsChecked = true;
         SetTheme();

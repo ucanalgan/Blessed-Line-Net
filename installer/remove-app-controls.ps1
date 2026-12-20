@@ -27,6 +27,18 @@ if (Get-Command Get-NetQosPolicy -ErrorAction SilentlyContinue) {
 }
 
 try {
+    # The task and protected copy behind the "don't ask for administrator permission" setting.
+    Get-ScheduledTask -TaskName 'BlessedLine Helper' -TaskPath '\' -ErrorAction SilentlyContinue |
+        Unregister-ScheduledTask -Confirm:$false
+    foreach ($root in @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ }) {
+        $helper = Join-Path $root 'BlessedLine Helper'
+        if (Test-Path -LiteralPath $helper) { Remove-Item -LiteralPath $helper -Recurse -Force }
+    }
+} catch {
+    Write-Warning "The measurement helper could not be removed: $_"
+}
+
+try {
     $usersRoot = Join-Path $env:SystemDrive 'Users'
     Get-ChildItem -Path (Join-Path $usersRoot '*\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\BlessedLine.lnk') -ErrorAction SilentlyContinue |
         Remove-Item -Force -ErrorAction SilentlyContinue

@@ -45,16 +45,14 @@ internal sealed class TrafficHelper(bool captureTraffic) : IDisposable
                 PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.FirstPipeInstance, 0, 0, security);
             var executable = Environment.ProcessPath ?? throw new InvalidOperationException();
             var mode = Capturing ? "--traffic" : "--policy-only";
-            using var process = await Task.Run(() => Process.Start(new ProcessStartInfo(executable, $"{mode} {id:N} {Environment.ProcessId}")
-                { UseShellExecute = true, Verb = "runas" }), token).ConfigureAwait(false) ?? throw new InvalidOperationException();
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-            timeout.CancelAfter(TimeSpan.FromSeconds(15));
-
-            while (true)
+            var quiet = await Task.Run(() => QuietHelper.TryStart(mode, id), token).ConfigureAwait(false) &&
+                await ConnectAsync(pipe, QuietHelper.IsHelper, token).ConfigureAwait(false);
+            if (!quiet)
             {
-                await pipe.WaitForConnectionAsync(timeout.Token).ConfigureAwait(false);
-                if (GetNamedPipeClientProcessId(pipe.SafePipeHandle, out var peer) && peer == process.Id) break;
-                pipe.Disconnect();
+                using var process = await Task.Run(() => Process.Start(new ProcessStartInfo(executable, $"{mode} {id:N} {Environment.ProcessId}")
+                    { UseShellExecute = true, Verb = "runas" }), token).ConfigureAwait(false) ?? throw new InvalidOperationException();
+                var expected = process.Id;
+                if (!await ConnectAsync(pipe, peer => peer == expected, token).ConfigureAwait(false)) throw new IOException("Helper did not connect.");
             }
 
             using var reader = new PipeReader(pipe, 1_048_576);
@@ -95,6 +93,22 @@ internal sealed class TrafficHelper(bool captureTraffic) : IDisposable
             _connected.TrySetResult(null);
             _reply?.TrySetCanceled();
         }
+    }
+
+    private static async Task<bool> ConnectAsync(NamedPipeServerStream pipe, Func<int, bool> accept, CancellationToken token)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        try
+        {
+            while (true)
+            {
+                await pipe.WaitForConnectionAsync(timeout.Token).ConfigureAwait(false);
+                if (GetNamedPipeClientProcessId(pipe.SafePipeHandle, out var peer) && accept((int)peer)) return true;
+                pipe.Disconnect();
+            }
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested) { return false; }
     }
 
     internal async Task<PolicyResult> ApplyAsync(PolicyRequest request)
@@ -188,7 +202,7 @@ internal sealed class TrafficHelper(bool captureTraffic) : IDisposable
             using var peer = Process.GetProcessById(pid);
             using var current = Process.GetCurrentProcess();
             return peer.SessionId == current.SessionId && string.Equals(
-                ConnectedApps.ImagePath(pid), Environment.ProcessPath, StringComparison.OrdinalIgnoreCase);
+                ConnectedApps.ImagePath(pid), QuietHelper.ExpectedDesktop, StringComparison.OrdinalIgnoreCase);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception) { return false; }
     }

@@ -159,6 +159,7 @@
                             <CheckBox x:Name="PinMiniDetails" Content="{DynamicResource L_AppsInMini}" Click="RememberDetails" Margin="0,0,0,10"/>
                             <CheckBox x:Name="StartupCheck" Content="{DynamicResource L_StartWithWindows}" Checked="StartupChanged" Unchecked="StartupChanged" Margin="0,0,0,10"/>
                             <CheckBox x:Name="AutoMeasureCheck" Content="{DynamicResource L_AutoMeasure}" Checked="AutoMeasureChanged" Unchecked="AutoMeasureChanged" Margin="0,0,0,10"/>
+                            <CheckBox x:Name="QuietStartCheck" Click="QuietStartChanged" ToolTip="{DynamicResource L_QuietStartHint}" Margin="0,0,0,10"><TextBlock Text="{DynamicResource L_QuietStart}" TextWrapping="Wrap"/></CheckBox>
                             <CheckBox x:Name="UsageColors" Content="{DynamicResource L_UsageColors}" Checked="UsageColorsChanged"
                                       Unchecked="UsageColorsChanged" ToolTip="{DynamicResource L_UsageLegend}" Margin="0,0,0,10"/>
                             <Expander x:Name="PresentationOptions" Header="{DynamicResource L_PresentationOptions}">

@@ -77,6 +77,13 @@ internal static class ConnectedApps
         return ImagePath(process) is { } path ? (path, service) : (null, false);
     }
 
+    /// <summary>Path of any process, elevated ones included; says nothing about who owns it.</summary>
+    internal static string? AnyImagePath(int pid)
+    {
+        using var process = OpenProcess(0x1000, false, pid);
+        return process.IsInvalid ? null : ImagePath(process);
+    }
+
     private static string? ImagePath(SafeProcessHandle process)
     {
         var image = new StringBuilder(1024);
