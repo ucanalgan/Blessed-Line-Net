@@ -21,6 +21,8 @@ public sealed class Counter
     public long WarningBeforeBytes { get; set; } = DefaultWarningBytes;
     public bool WarningDelivered { get; set; }
     public bool LimitDelivered { get; set; }
+    /// <summary>Period whose early run-out warning was already given.</summary>
+    public string? ForecastPeriod { get; set; }
 
     public CounterEvent? Add(long received, long sent)
     {
@@ -64,6 +66,7 @@ public sealed class Counter
     public void Reset()
     {
         UsedBytes = 0;
+        ForecastPeriod = null;
         WarningDelivered = false;
         LimitDelivered = false;
     }

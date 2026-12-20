@@ -75,7 +75,11 @@ internal sealed class TrayMonitor : IDisposable
                 var previous = counter.UsedBytes;
                 var result = counter.Add(sample.Received, sample.Sent);
                 _wifi.CheckLimit(counter, previous);
-                if (result is not { } notification) continue;
+                if (result is not { } notification)
+                {
+                    notify |= EarlyQuotaWarning.Check(counter, _settings, _tray) is not null;
+                    continue;
+                }
                 _notifications.Notify(counter, notification);
                 notify = true;
             }

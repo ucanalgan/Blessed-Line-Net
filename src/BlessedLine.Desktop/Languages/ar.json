@@ -259,6 +259,8 @@
   "ForecastUnderHour": "< 1 ساعة",
   "ForecastHours": "~{0} س",
   "ForecastDays": "~{0} يوم",
+  "ForecastWarning": "{0}: بهذا المعدل قد تنفد حصتك في {1}. موعد التجديد: {2}.",
+  "ForecastNotify": "التنبيه إذا كانت الحصة الشهرية ستنفد مبكرًا",
   "SystemTraffic": "نظام Windows",
   "WifiOtherNetwork": "هذا العداد تابع لشبكة أخرى. اتصل بتلك الشبكة أولاً.",
   "WifiArmedFull": "مفعّل، لكن الحصة ممتلئة بالفعل. يبدأ العمل عند إضافة حصة أو إعادة ضبط العداد.",

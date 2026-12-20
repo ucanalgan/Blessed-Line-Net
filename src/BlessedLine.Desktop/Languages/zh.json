@@ -259,6 +259,8 @@
   "ForecastUnderHour": "< 1 小时",
   "ForecastHours": "~{0} 小时",
   "ForecastDays": "~{0} 天",
+  "ForecastWarning": "{0}：按目前的速度，配额可能在 {1} 用完。重置日期：{2}。",
+  "ForecastNotify": "每月配额可能提前用完时通知",
   "SystemTraffic": "Windows 系统",
   "WifiOtherNetwork": "此计数器属于其他网络。请先连接到该网络。",
   "WifiArmedFull": "已开启，但配额已用完。增加配额或重置计数器后生效。",

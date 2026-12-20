@@ -259,6 +259,8 @@
   "ForecastUnderHour": "< 1 h",
   "ForecastHours": "~{0} h",
   "ForecastDays": "~{0} d",
+  "ForecastWarning": "{0}: nesse ritmo, a cota pode acabar em {1}. Renovação em {2}.",
+  "ForecastNotify": "Avisar se a cota mensal for acabar antes do tempo",
   "SystemTraffic": "Sistema do Windows",
   "WifiOtherNetwork": "Este contador pertence a outra rede. Conecte-se primeiro a essa rede.",
   "WifiArmedFull": "Ativado, mas a cota já acabou. Passa a valer ao adicionar cota ou zerar o contador.",

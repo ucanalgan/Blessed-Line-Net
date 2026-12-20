@@ -213,7 +213,8 @@
                                     <CheckBox x:Name="MiniTrafficCheck" Checked="PresentationChanged" Unchecked="PresentationChanged" Margin="0,0,0,4"><TextBlock Text="{DynamicResource L_MiniTrafficIndicators}" TextWrapping="Wrap"/></CheckBox>
                                     <CheckBox x:Name="TaskbarQuotaCheck" Checked="PresentationChanged" Unchecked="PresentationChanged" Margin="0,0,0,4"><TextBlock Text="{DynamicResource L_TaskbarQuota}" TextWrapping="Wrap"/></CheckBox>
                                     <CheckBox x:Name="TrayStatusCheck" Checked="PresentationChanged" Unchecked="PresentationChanged" Margin="0,0,0,4"><TextBlock Text="{DynamicResource L_TrayStatus}" TextWrapping="Wrap"/></CheckBox>
-                                    <CheckBox x:Name="NetworkNotifyCheck" Checked="PresentationChanged" Unchecked="PresentationChanged" Margin="0,0,0,8"><TextBlock Text="{DynamicResource L_NetworkNotify}" TextWrapping="Wrap"/></CheckBox>
+                                    <CheckBox x:Name="NetworkNotifyCheck" Checked="PresentationChanged" Unchecked="PresentationChanged" Margin="0,0,0,4"><TextBlock Text="{DynamicResource L_NetworkNotify}" TextWrapping="Wrap"/></CheckBox>
+                                    <CheckBox x:Name="ForecastWarningCheck" Checked="PresentationChanged" Unchecked="PresentationChanged" Margin="0,0,0,8"><TextBlock Text="{DynamicResource L_ForecastNotify}" TextWrapping="Wrap"/></CheckBox>
                                     <ComboBox x:Name="SoundEventList" SelectionChanged="SoundEventChanged" Margin="0,0,0,4" AutomationProperties.Name="{DynamicResource L_AlertSound}">
                                         <ComboBoxItem Content="{DynamicResource L_QuotaLowTitle}"/><ComboBoxItem Content="{DynamicResource L_LimitReached}"/>
                                         <ComboBoxItem Content="{DynamicResource L_ConfirmationSound}"/>

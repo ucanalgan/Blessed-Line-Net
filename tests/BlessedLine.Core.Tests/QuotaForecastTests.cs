@@ -65,3 +65,77 @@ public sealed class QuotaForecastTests
         Assert.Equal(TimeSpan.Zero, exhaustedEst.Value.RemainingTime);
     }
 }
+
+public sealed class EarlyQuotaWarningTests
+{
+    private static readonly TimeSpan Offset = TimeSpan.FromHours(3);
+    private static DateTimeOffset At(int month, int day, int hour = 0) => new(2026, month, day, hour, 0, 0, Offset);
+    private static Counter Monthly(long used, int resetDay = 1, string key = "2026-12-01") => new()
+    {
+        Period = QuotaPeriod.Monthly, ResetDay = resetDay, PeriodKey = key, LimitBytes = 10_000, UsedBytes = used, WarningBeforeBytes = 100
+    };
+
+    [Fact]
+    public void WarnsWhenThePaceEndsTheQuotaBeforeItRenews()
+    {
+        // Half the quota in ten days: the rest lasts ten more.
+        var runOut = QuotaForecast.RunsOutEarly(Monthly(5_000), At(12, 11));
+        Assert.Equal(new QuotaRunOut(new(2026, 12, 21), new(2027, 1, 1)), runOut);
+    }
+
+    [Fact]
+    public void StaysQuietWhenTheQuotaLastsOrEndsWithinADayOfRenewal()
+    {
+        Assert.Null(QuotaForecast.RunsOutEarly(Monthly(3_000), At(12, 11)));
+        Assert.Null(QuotaForecast.RunsOutEarly(Monthly(3_300), At(12, 11)));
+    }
+
+    [Fact]
+    public void NeedsThreeDaysAndAFifthOfTheQuotaBeforeJudging()
+    {
+        Assert.Null(QuotaForecast.RunsOutEarly(Monthly(9_000), At(12, 3, 23)));
+        Assert.Null(QuotaForecast.RunsOutEarly(Monthly(1_999), At(12, 4)));
+        Assert.NotNull(QuotaForecast.RunsOutEarly(Monthly(2_000), At(12, 4)));
+    }
+
+    [Fact]
+    public void RenewalFollowsTheResetDayInShortMonths()
+    {
+        var january = QuotaForecast.RunsOutEarly(Monthly(8_000, 31, "2026-01-31"), At(2, 10));
+        Assert.Equal(new DateTime(2026, 2, 28), january?.Renews);
+        var february = QuotaForecast.RunsOutEarly(Monthly(8_000, 31, "2026-02-28"), At(3, 10));
+        Assert.Equal(new DateTime(2026, 3, 31), february?.Renews);
+    }
+
+    [Fact]
+    public void IgnoresCountersWithoutARunningMonthlyQuota()
+    {
+        var now = At(12, 11);
+        void Quiet(Action<Counter> change)
+        {
+            var counter = Monthly(5_000);
+            change(counter);
+            Assert.Null(QuotaForecast.RunsOutEarly(counter, now));
+        }
+        Quiet(counter => counter.Period = QuotaPeriod.Manual);
+        Quiet(counter => counter.Period = QuotaPeriod.Daily);
+        Quiet(counter => counter.State = CounterState.Paused);
+        Quiet(counter => counter.LimitBytes = null);
+        Quiet(counter => counter.PeriodKey = null);
+        Quiet(counter => counter.PeriodKey = "broken");
+        Quiet(counter => counter.WarningDelivered = true);
+        Quiet(counter => counter.UsedBytes = 10_000);
+        Assert.Null(QuotaForecast.RunsOutEarly(Monthly(5_000, key: "2027-01-01"), now));
+    }
+
+    [Fact]
+    public void WarnsOncePerPeriod()
+    {
+        var counter = Monthly(5_000);
+        Assert.NotNull(QuotaForecast.TakeEarlyWarning(counter, At(12, 11)));
+        Assert.Null(QuotaForecast.TakeEarlyWarning(counter, At(12, 12)));
+        Assert.True(counter.AdvancePeriod(At(1, 1).AddYears(1)));
+        counter.UsedBytes = 5_000;
+        Assert.NotNull(QuotaForecast.TakeEarlyWarning(counter, At(1, 11).AddYears(1)));
+    }
+}

@@ -16,6 +16,7 @@ public partial class MainWindow
         TaskbarQuotaCheck.IsChecked = _settings.TaskbarQuota;
         TrayStatusCheck.IsChecked = _settings.TrayStatus;
         NetworkNotifyCheck.IsChecked = _settings.NotifyNetworkChanges;
+        ForecastWarningCheck.IsChecked = _settings.ForecastWarnings;
         SoundEventList.SelectedIndex = 0;
         SelectSound();
         RefreshPalettes();
@@ -49,6 +50,7 @@ public partial class MainWindow
         _settings.TaskbarQuota = TaskbarQuotaCheck.IsChecked == true;
         _settings.TrayStatus = TrayStatusCheck.IsChecked == true;
         _settings.NotifyNetworkChanges = NetworkNotifyCheck.IsChecked == true;
+        _settings.ForecastWarnings = ForecastWarningCheck.IsChecked == true;
         UpdateMiniTraffic();
         UpdateQuota();
         Save();
