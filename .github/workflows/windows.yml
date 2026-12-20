@@ -126,7 +126,12 @@ jobs:
               $main = $window.Current.BoundingRectangle
               if ([Math]::Abs($main.Width - $main.Height) -gt 12) { throw "Expected a square main panel, got $main." }
               $condition = [System.Windows.Automation.PropertyCondition]::new($e::AutomationIdProperty, 'MiniButton')
-              $mini = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+              # The window handle exists before its content does.
+              for ($i = 0; $i -lt 60; $i++) {
+                  $mini = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+                  if ($mini) { break }
+                  Start-Sleep -Milliseconds 250
+              }
               if ($null -eq $mini) { throw 'Mini button not found.' }
               $invoke = [System.Windows.Automation.InvokePattern]::Pattern
               $mini.GetCurrentPattern($invoke).Invoke()
@@ -266,6 +271,8 @@ jobs:
               }
               if ($p.MainWindowHandle -eq 0) { throw 'BlessedLine window did not appear.' }
               $window = $element::FromHandle($p.MainWindowHandle)
+              # The window handle exists before its content does.
+              for ($i = 0; $i -lt 60 -and !(ById $window 'DetailsButton'); $i++) { Start-Sleep -Milliseconds 250 }
               if (!(ById $window 'Applications')) { (ById $window 'DetailsButton').GetCurrentPattern($invoke).Invoke() }
               Start-Sleep -Seconds 2
               $status = (ById $window 'DetailStatus').Current.Name
@@ -364,7 +371,12 @@ jobs:
                   }
                   if ($app.MainWindowHandle -eq 0) { throw "No window for locale $language." }
                   $window = $ui::FromHandle($app.MainWindowHandle)
-                  $settings = $window.FindFirst($scope, [System.Windows.Automation.PropertyCondition]::new($ui::AutomationIdProperty, 'SettingsButton'))
+                  # The window handle exists before its content does; the first Chinese text waits for its font.
+                  for ($i = 0; $i -lt 60; $i++) {
+                      $settings = $window.FindFirst($scope, [System.Windows.Automation.PropertyCondition]::new($ui::AutomationIdProperty, 'SettingsButton'))
+                      if ($settings -and $settings.Current.Name) { break }
+                      Start-Sleep -Milliseconds 250
+                  }
                   if ($settings.Current.Name -ne $country.$language) {
                       throw "Locale ${language}: expected '$($country.$language)', got '$($settings.Current.Name)'."
                   }
