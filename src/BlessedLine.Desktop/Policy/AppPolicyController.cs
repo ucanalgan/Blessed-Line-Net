@@ -140,8 +140,8 @@ internal sealed class AppPolicyController(WindowStateData state, SettingsStore s
         {
             var key = item.Path ?? "";
             if (_trayTotals.Count >= ApplicationTraffic.MaxApplications && !_trayTotals.ContainsKey(key)) key = "";
-            _trayTotals.TryGetValue(key, out var old);
-            _trayTotals[key] = new(key.Length == 0 ? null : key, old.Received + item.Received, old.Sent + item.Sent);
+            var sample = key.Length == 0 ? item with { Path = null, Service = false } : item;
+            _trayTotals[key] = _trayTotals.TryGetValue(key, out var old) ? old.Add(sample) : sample;
         }
         Observe(reading.Traffic);
         return reading;

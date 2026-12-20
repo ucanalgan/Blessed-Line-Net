@@ -29,6 +29,8 @@ internal sealed class WindowStateData
     public bool ColorizeUsage { get; set; } = true;
     public bool AutoMeasureApplications { get; set; } = true;
     public bool StartWithWindows { get; set; } = true;
+    public bool CheckUpdates { get; set; } = true;
+    public DateTimeOffset? LastUpdateCheck { get; set; }
     public int Sound { get; set; }
     public int? WarningSound { get; set; }
     public int? LimitSound { get; set; }

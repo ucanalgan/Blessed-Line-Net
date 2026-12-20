@@ -38,12 +38,16 @@ Görseller, örnek bir sayaçla çalışan Windows sürümünden alınır ve yen
 ## Uygulamalar ve sayaçlar
 
 - **Uygulamalar** açıkken etkin TCP bağlantısı olan programlar otomatik listelenir. Bir programı görmek için o programda bir sayfa aç veya indirme başlat. Windows’un verdiği dosya ya da uygulama paketi simgesi, kısa adın yanında görünür. Simge okunamıyorsa Windows’un genel uygulama simgesi kullanılır.
-- Uygulama ölçümü başlangıçta otomatik açılır. Windows yönetici onayı isterse açılan sistem ekranında onayla. **Ayarlar → Ölçümü otomatik başlat** seçeneği başlangıç tercihini kaydeder. Veri kotası olan uygulamalar ölçümü açık tutar. Tabloda her uygulamanın anlık hızlarını ve iki yöndeki toplamını görebilirsin. Çizgi (—) ilk ölçüme kadar görünür.
+- Uygulama ölçümü başlangıçta otomatik açılır. Windows yönetici onayı isterse açılan sistem ekranında onayla. **Ayarlar → Ölçüm başlarken yönetici izni isteme** seçeneği onayı bir kez alır. Ölçüm yardımcısının bir kopyası Program Files’a kurulur ve sonraki açılışlarda sormadan başlar. Seçeneği kapatmak kopyayı ve görevi kaldırır. **Ayarlar → Ölçümü otomatik başlat** seçeneği başlangıç tercihini kaydeder. Veri kotası olan uygulamalar ölçümü açık tutar. Tabloda her uygulamanın anlık hızlarını ve iki yöndeki toplamını görebilirsin. Çizgi (—) ilk ölçüme kadar görünür.
 - Üstteki kota **seçili bağlantıya**, uygulama tablosu Windows’un süreçlere bağlayabildiği **tüm bağlantılardaki TCP ve UDP trafiğine** dayanır. Kaynağı belirlenemeyen trafik “Atfedilemeyen” adıyla gösterilir.
 - **Kotayı düzenle…** bölümünde kota ile **Uyarı payı (MB)** birlikte kaydedilir. İlk açılışta toplam kota 1.000 MB, uyarı payı 100 MB’dir. Yeni sayaçların uyarı payı 100 MB’dir. Mevcut sayaçların kaydedilmiş değeri korunur. Erken uyarıyı kapatmak için payı 0 yapabilirsin.
 - Uyarı ve kota doldu pencereleri önde açılır. **Kullanmaya devam et**, **Kota ekle** menüsündeki +100, +200, +500 ve +1000 MB seçeneklerinden biri ya da **Wi-Fi’yi kapat** ile işlem yapabilirsin. Pencere açıkken sayaç çalışır.
 - **Kota dolunca Wi-Fi’yi kapat** seçeneği kayıtlıysa yeni trafik kotayı geçtiğinde ve cihaz yetkileri izin verdiğinde bu bilgisayarın seçili Wi-Fi radyosu kapanır. Kota dolduktan sonra devam etmek veya yeterli kota eklemek radyoyu açar. Windows eski ağ profilini okumaya izin verdiyse BlessedLine aynı profile bağlanmayı dener.
 - **Ayarlar…** içinde **XP Klasik** veya **Windows 7 Aero** görünümünü seçebilirsin. Pencere çerçevesi, yazı tipi ve denetimler temayla birlikte değişir. Ana pencere ve küçük çubuk için uygulama listesini ayrı ayrı açabilirsin. Dili Türkçe ve on ek dil arasından seçebilir, üç uyarı sesini dinleyebilirsin.
+
+## Güncelleme
+
+**Ayarlar → Güncellemeleri denetle** yeni sürümü GitHub’dan sorar, indirme boyutunu gösterir ve onaylarsan uygulamayı yenileyip yeniden açar. Çoğu güncelleme 1 MB’den küçüktür. İndirilen dosyaların imzası denetlenir, yeni sürüm açılmazsa önceki sürüm geri gelir. Günlük otomatik denetim aynı bölümden kapatılabilir ve onayın olmadan indirme yapmaz. Program Files’a kurulan kopyalar ve Linux sürümü uygulama içinden güncellenmez. [Yayın adımları](docs/guncelleme-yayini.md)
 
 ## Ağ kotaları ve kullanım geçmişi
 

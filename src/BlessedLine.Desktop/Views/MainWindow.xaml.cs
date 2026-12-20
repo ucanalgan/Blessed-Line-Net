@@ -124,6 +124,8 @@ public partial class MainWindow : Window
         InitializePresentation();
         StartupCheck.IsChecked = _settings.StartWithWindows;
         AutoMeasureCheck.IsChecked = _settings.AutoMeasureApplications;
+        QuietStartCheck.IsChecked = QuietHelper.Enabled;
+        UpdateCheck.IsChecked = _settings.CheckUpdates;
 
         (_settings.Theme == "Win7" ? AeroThemeOption : XpThemeOption).IsChecked = true;
         SetTheme();
@@ -317,7 +319,7 @@ public partial class MainWindow : Window
             {
                 if (_rows.Count >= 2048 && key != UnknownApplication)
                     continue;
-                row = AddAppRow(item.Path);
+                row = AddAppRow(item.Path, item.Service);
             }
             row.Update(item, seconds);
             _updated.Add(key);
@@ -345,6 +347,7 @@ public partial class MainWindow : Window
                     if (_rows.Count >= 2048) continue;
                     row = AddAppRow(app.Path);
                 }
+                row.MarkUserOwned();
                 row.SetAppId(app.AppId);
             }
             foreach (var row in _rows.Where(row => row.Total == 0 && !row.Favorite && !row.HasControls && row.Path is not null && !_connected.Contains(row.Path)).ToArray())
@@ -441,7 +444,7 @@ public partial class MainWindow : Window
         _ping.Dispose();
         _policies.Changed -= RefreshPolicyRows;
         _policies.Failed -= ReportPolicyError;
-        if (_isAdmin && _ready) _wifi.Restore(reconnect: false);
+        if (_ready) _wifi.Restore(reconnect: false);
         if (_ready) Save();
     }
 }

@@ -3,6 +3,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 from pathlib import Path
+import os
 
 from playwright.sync_api import sync_playwright
 
@@ -18,7 +19,7 @@ root = f"http://127.0.0.1:{server.server_port}/"
 languages = ("tr", "en", "zh", "hi", "es", "ar", "fr", "bn", "pt", "ru", "ur")
 
 with sync_playwright() as playwright:
-    browser = playwright.chromium.launch(executable_path="/usr/bin/chromium", args=["--no-sandbox"])
+    browser = playwright.chromium.launch(executable_path=os.environ.get("BLESSED_CHROMIUM"), args=["--no-sandbox"])
     for locale in languages:
         page = browser.new_page(locale=locale, viewport={"width": 390, "height": 850})
         page.goto(root)

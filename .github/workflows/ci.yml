@@ -1,0 +1,163 @@
+name: BlessedLine CI
+
+# Her PR ve main güncellemesinde çalışan hızlı denetim hattı. Ubuntu işleri WPF projesini de derler
+# (EnableWindowsTargeting). Windows işi taşınabilir paketleri üretip indirilebilir artifact olarak saklar.
+# Uzun Windows arayüz otomasyonu testleri ayrı kalır: windows.yml.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  repository:
+    name: Repo tutarlılığı
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Sürüm, dil tablosu, çözüm ve iş akışı dosya başvurularını denetle
+        run: python3 tests/ci/check_repository.py
+
+  build-test:
+    name: Derle ve test et (.NET)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          global-json-file: global.json
+      - name: Geri yükle (güvenlik açığı uyarıları hata sayılır)
+        run: dotnet restore BlessedLine.slnx -p:NuGetAuditMode=all "-p:WarningsAsErrors=NU1901%3BNU1902%3BNU1903%3BNU1904"
+      - name: Derle (uyarı yok)
+        run: dotnet build BlessedLine.slnx -c Release --no-restore -p:TreatWarningsAsErrors=true
+      - name: Çekirdek testleri
+        run: dotnet test BlessedLine.slnx -c Release --no-build --logger "trx;LogFileName=core-tests.trx" --results-directory TestResults
+      - name: Test sonuçlarını sakla
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: test-results
+          path: TestResults/
+          if-no-files-found: warn
+          retention-days: 7
+
+  linux-app:
+    name: Linux uygulaması
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Tk ve sanal ekranı kur
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-tk xvfb
+      - name: Sözdizimi
+        run: /usr/bin/python3 -m py_compile src/BlessedLine.Linux/blessedline.py tests/linux/smoke.py tests/ci/check_repository.py
+      - name: Arayüz, 11 dil, kota eşiği ve Wi-Fi komut yolu
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/config
+        run: |
+          mkdir -p "$XDG_CONFIG_HOME"
+          xvfb-run -a /usr/bin/python3 tests/linux/smoke.py src/BlessedLine.Linux/blessedline.py
+      - name: --version çıktısı
+        run: /usr/bin/python3 src/BlessedLine.Linux/blessedline.py --version
+
+  site:
+    name: İndirme sayfası
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Playwright ve Chromium
+        run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: 11 dil, mobil sınırlar ve indirme bağlantıları
+        run: python3 tests/linux/browser_downloads.py
+
+  windows-package:
+    name: Windows paketi (${{ matrix.arch }})
+    needs: [repository, build-test]
+    runs-on: windows-2025
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, x86]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          global-json-file: global.json
+      - name: Taşınabilir paketi yayımla
+        shell: pwsh
+        run: |
+          dotnet publish src/BlessedLine.Desktop -c Release -r win-${{ matrix.arch }} --self-contained true -o artifacts/win-${{ matrix.arch }}/BlessedLine
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Paketi doğrula ve özetle
+        shell: pwsh
+        run: |
+          $dir = 'artifacts/win-${{ matrix.arch }}/BlessedLine'
+          $exe = Join-Path $dir 'BlessedLine.exe'
+          if (!(Test-Path $exe)) { throw 'BlessedLine.exe yok.' }
+          $expected = ([xml](Get-Content src/BlessedLine.Desktop/BlessedLine.Desktop.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $actual = (Get-Item $exe).VersionInfo.ProductVersion
+          if ($actual -notlike "$expected*") { throw "Sürüm uyuşmuyor: csproj $expected, exe $actual." }
+          $size = (Get-ChildItem $dir -Recurse -File | Measure-Object Length -Sum).Sum / 1MB
+          $zip = "BlessedLine-$expected-win-${{ matrix.arch }}-ci.zip"
+          Compress-Archive -Path $dir -DestinationPath "artifacts/$zip"
+          $hash = (Get-FileHash "artifacts/$zip" -Algorithm SHA256).Hash.ToLower()
+          "### Windows ${{ matrix.arch }} paketi" >> $env:GITHUB_STEP_SUMMARY
+          "- Sürüm: $actual" >> $env:GITHUB_STEP_SUMMARY
+          "- Klasör boyutu: {0:N1} MB, ZIP: {1:N1} MB" -f $size, ((Get-Item "artifacts/$zip").Length / 1MB) >> $env:GITHUB_STEP_SUMMARY
+          "- SHA-256: ``$hash``" >> $env:GITHUB_STEP_SUMMARY
+          "ZIP=artifacts/$zip" >> $env:GITHUB_ENV
+      - name: Paketi sakla (PR'dan indirilip denenebilir)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: BlessedLine-win-${{ matrix.arch }}-${{ github.sha }}
+          path: ${{ env.ZIP }}
+          if-no-files-found: error
+          retention-days: 14
+
+  ci-ok:
+    name: CI sonucu
+    if: ${{ always() }}
+    needs: [repository, build-test, linux-app, site, windows-package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Tüm işler başarılı olmalı
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS"
+          if echo "$RESULTS" | grep -Eq '"(failure|cancelled|skipped)"'; then
+            echo "Bir ya da daha fazla iş başarısız."
+            exit 1
+          fi

@@ -11,6 +11,22 @@ internal sealed class WifiControl(WindowStateData settings, SettingsStore store,
     internal bool CanCut => settings.WifiRecovery is null &&
         meter.Selected?.Interface.NetworkInterfaceType == NetworkInterfaceType.Wireless80211;
 
+    /// <summary>
+    /// Asks Windows to keep the radio on, which changes nothing but reveals whether this account may switch it.
+    /// Most PCs allow it without administrator rights.
+    /// </summary>
+    internal static (bool NeedsAdmin, string? Error) CheckAccess(Guid adapter)
+    {
+        try
+        {
+            using var radio = WifiRadio.Open();
+            radio.Set(new WifiRecovery(adapter, Guid.Empty, radio.SoftwareEnabled(adapter)), enabled: true);
+            return (false, null);
+        }
+        catch (Win32Exception ex) { return (ex.NativeErrorCode == 5, TextCatalog.Format("WifiOffError", ex.Message)); }
+        catch (InvalidOperationException ex) { return (false, TextCatalog.Format("WifiOffError", ex.Message)); }
+    }
+
     internal void CheckLimit(Counter counter, long previousUsage)
     {
         if (!CanCut || settings.ArmedWifi is not { } armed || !Guid.TryParse(meter.Selected?.Id, out var adapter)) return;

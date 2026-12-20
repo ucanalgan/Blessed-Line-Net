@@ -8,10 +8,11 @@ public sealed class ApplicationRow : INotifyPropertyChanged
 {
     private static readonly PropertyChangedEventArgs AllProperties = new(null);
 
-    public ApplicationRow(string? path, ImageSource fallback)
+    public ApplicationRow(string? path, ImageSource fallback, bool service = false)
     {
         Path = path;
-        CanControl = ApplicationPolicy.IsControllable(path);
+        _service = service;
+        _controllable = ApplicationPolicy.IsControllable(path);
         Name = ApplicationName.FromPath(path);
         GroupName = path == ApplicationName.SystemPath ? Name
             : ApplicationName.GroupFromName(System.IO.Path.GetFileNameWithoutExtension(path) ?? Name);
@@ -21,7 +22,8 @@ public sealed class ApplicationRow : INotifyPropertyChanged
     public string? Path { get; }
     public string Name { get; }
     public string GroupName { get; }
-    public bool CanControl { get; }
+    // Seen only as a Windows service: cutting it off could break the system, so its controls stay disabled.
+    public bool CanControl => _controllable && !_service;
     public bool Favorite { get; private set; }
     public bool IsBlocked { get; private set; }
     public bool HasControls { get; private set; }
@@ -51,6 +53,17 @@ public sealed class ApplicationRow : INotifyPropertyChanged
     private ImageSource? _icon;
     private string? _appId;
     private bool _measured;
+    private readonly bool _controllable;
+    private bool _service;
+
+    /// <summary>The signed-in user runs this program too, so it can be controlled like any other application.</summary>
+    internal void MarkUserOwned()
+    {
+        if (!_service) return;
+        _service = false;
+        PropertyChanged?.Invoke(this, new(nameof(CanControl)));
+    }
+
     internal void SetAppId(string? appId)
     {
         if (appId is null || _appId == appId) return;
@@ -78,6 +91,7 @@ public sealed class ApplicationRow : INotifyPropertyChanged
 
     internal void Update(AppTraffic? traffic, double seconds)
     {
+        if (traffic is { Service: false }) MarkUserOwned();
         var received = traffic?.Received ?? 0;
         var sent = traffic?.Sent ?? 0;
         _measured |= traffic is not null;

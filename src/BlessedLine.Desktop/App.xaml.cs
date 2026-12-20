@@ -22,6 +22,8 @@ public partial class App : Application
     private AppPolicyController? _policies;
     private UsageMonitor? _usage;
     private bool _clearingPolicies;
+    private readonly AppUpdater _updater = new();
+    private System.Windows.Threading.DispatcherTimer? _updateTimer;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -95,6 +97,42 @@ public partial class App : Application
             _monitor = new TrayMonitor(_settings, _store, _meter, _tray, _notifications, _wifi, _policies, _usage);
         else
             ShowWindow(mini: false);
+        StartUpdates(e.Args);
+    }
+
+    private void StartUpdates(string[] args)
+    {
+        if (args.Contains(UpdateRestart.UpdatedArgument))
+        {
+            Dispatcher.BeginInvoke(UpdateRestart.ReportReady, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            _tray!.Notify(TextCatalog.Format("UpdateInstalled", AppUpdater.Version));
+        }
+        else if (args.Contains(UpdateRestart.FailedArgument)) _tray!.Notify(TextCatalog.Format("UpdateRolledBack"));
+
+        // First look shortly after start, once the connection has settled, then hourly until a day has passed.
+        _updateTimer = new() { Interval = TimeSpan.FromMinutes(1) };
+        _updateTimer.Tick += async (_, _) =>
+        {
+            _updateTimer.Interval = TimeSpan.FromHours(1);
+            if (!_updater.Busy) UpdateRestart.CleanUp();
+            if (!_settings.CheckUpdates || _updater.Busy || _settings.WifiRecovery is not null ||
+                DateTimeOffset.Now - _settings.LastUpdateCheck < TimeSpan.FromDays(1)) return;
+            try
+            {
+                var offer = await _updater.CheckAsync();
+                _settings.LastUpdateCheck = DateTimeOffset.Now;
+                if (offer is not null)
+                    _tray?.Notify(TextCatalog.Format("UpdateAvailable", offer.Manifest.Version, TextCatalog.Bytes(offer.Package.Size)));
+            }
+            catch (Exception ex) when (AppUpdater.IsExpected(ex)) { Debug.WriteLine(ex); }
+        };
+        _updateTimer.Start();
+    }
+
+    private void InstallUpdate(UpdateFile[] files)
+    {
+        UpdateRestart.Schedule(files);
+        ExitApplication();
     }
 
     private static void SignalExistingWindow()
@@ -122,7 +160,8 @@ public partial class App : Application
 
         _monitor?.Dispose();
         _monitor = null;
-        var window = new MainWindow(_settings, _store, _meter, _tray!, _notifications!, _traffic!, _wifi!, _policies!, _usage!, mini, _startupError);
+        var window = new MainWindow(_settings, _store, _meter, _tray!, _notifications!, _traffic!, _wifi!, _policies!, _usage!, mini, _startupError)
+            { Updater = _updater, InstallUpdate = InstallUpdate };
         MainWindow = window;
         window.Closed += (_, _) => Shutdown();
         window.Show();
@@ -148,16 +187,14 @@ public partial class App : Application
         var restoring = _settings.WifiRecovery?.Counter == counter.Id;
         if (restoring && _wifi!.Restore() is { } restoreError) return restoreError;
 
-        var original = (counter.LimitBytes, counter.LimitDelivered, counter.WarningDelivered, _settings.ArmedWifi);
+        var original = (counter.LimitBytes, counter.LimitDelivered, counter.WarningDelivered);
         if (action == QuotaAction.Extend)
             counter.Extend(bytes);
-        else if (_settings.ArmedWifi?.Counter == counter.Id && counter.LimitBytes is long limit && counter.UsedBytes >= limit)
-            _settings.ArmedWifi = null;
 
         try { _store.Save(_settings); }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
         {
-            (counter.LimitBytes, counter.LimitDelivered, counter.WarningDelivered, _settings.ArmedWifi) = original;
+            (counter.LimitBytes, counter.LimitDelivered, counter.WarningDelivered) = original;
             Debug.WriteLine(ex);
             return TextCatalog.Format("SaveError");
         }
@@ -211,6 +248,8 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _updateTimer?.Stop();
+        _updater.Dispose();
         _listener?.Unregister(null);
         _restore?.Dispose();
         _monitor?.Dispose();
