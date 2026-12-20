@@ -126,7 +126,13 @@ jobs:
               $main = $window.Current.BoundingRectangle
               if ([Math]::Abs($main.Width - $main.Height) -gt 12) { throw "Expected a square main panel, got $main." }
               $condition = [System.Windows.Automation.PropertyCondition]::new($e::AutomationIdProperty, 'MiniButton')
-              $mini = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+              # Look the window up again each time: an element taken before the content exists stays empty.
+              for ($i = 0; $i -lt 60; $i++) {
+                  $window = $e::FromHandle($p.MainWindowHandle)
+                  $mini = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+                  if ($mini) { break }
+                  Start-Sleep -Milliseconds 250
+              }
               if ($null -eq $mini) { throw 'Mini button not found.' }
               $invoke = [System.Windows.Automation.InvokePattern]::Pattern
               $mini.GetCurrentPattern($invoke).Invoke()
@@ -266,6 +272,11 @@ jobs:
               }
               if ($p.MainWindowHandle -eq 0) { throw 'BlessedLine window did not appear.' }
               $window = $element::FromHandle($p.MainWindowHandle)
+              # Look the window up again each time: an element taken before the content exists stays empty.
+              for ($i = 0; $i -lt 60 -and !(ById $window 'DetailsButton'); $i++) {
+                  Start-Sleep -Milliseconds 250
+                  $window = $element::FromHandle($p.MainWindowHandle)
+              }
               if (!(ById $window 'Applications')) { (ById $window 'DetailsButton').GetCurrentPattern($invoke).Invoke() }
               Start-Sleep -Seconds 2
               $status = (ById $window 'DetailStatus').Current.Name
@@ -364,7 +375,13 @@ jobs:
                   }
                   if ($app.MainWindowHandle -eq 0) { throw "No window for locale $language." }
                   $window = $ui::FromHandle($app.MainWindowHandle)
-                  $settings = $window.FindFirst($scope, [System.Windows.Automation.PropertyCondition]::new($ui::AutomationIdProperty, 'SettingsButton'))
+                  # Look the window up again each time: an element taken before the content exists stays empty.
+                  for ($i = 0; $i -lt 60; $i++) {
+                      $window = $ui::FromHandle($app.MainWindowHandle)
+                      $settings = $window.FindFirst($scope, [System.Windows.Automation.PropertyCondition]::new($ui::AutomationIdProperty, 'SettingsButton'))
+                      if ($settings -and $settings.Current.Name) { break }
+                      Start-Sleep -Milliseconds 250
+                  }
                   if ($settings.Current.Name -ne $country.$language) {
                       throw "Locale ${language}: expected '$($country.$language)', got '$($settings.Current.Name)'."
                   }
