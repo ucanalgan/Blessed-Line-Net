@@ -362,8 +362,8 @@ jobs:
           $ui = [System.Windows.Automation.AutomationElement]
           $scope = [System.Windows.Automation.TreeScope]::Descendants
           $profilePath = Join-Path $env:LOCALAPPDATA 'BlessedLine/state.json'
-          $country = Import-Csv src/BlessedLine.Desktop/Languages.tsv -Delimiter "`t" | Where-Object key -eq Settings
           foreach ($language in @('tr','en','zh','hi','es','ar','fr','bn','pt','ru','ur')) {
+              $expected = (Get-Content "src/BlessedLine.Desktop/Languages/$language.json" -Raw -Encoding utf8 | ConvertFrom-Json).Settings
               @{ Language = $language; AutoMeasureApplications = $false } | ConvertTo-Json | Set-Content $profilePath
               $app = Start-Process -FilePath $env:BLESSED_EXE -PassThru
               try {
@@ -382,8 +382,8 @@ jobs:
                       if ($settings -and $settings.Current.Name) { break }
                       Start-Sleep -Milliseconds 250
                   }
-                  if ($settings.Current.Name -ne $country.$language) {
-                      throw "Locale ${language}: expected '$($country.$language)', got '$($settings.Current.Name)'."
+                  if ($settings.Current.Name -ne $expected) {
+                      throw "Locale ${language}: expected '$expected', got '$($settings.Current.Name)'."
                   }
                   Write-Host "$language window: $($settings.Current.Name)"
               } finally {

@@ -15,7 +15,7 @@ assert app.parse_limit("١٫٥", "ar") == 1_500_000
 assert app.usage_delta((100, 40), (125, 45)) == (25, 5)
 assert app.usage_delta((100, 40), (1, 2)) == (0, 0)
 assert len(app.LANGUAGES) == 11
-assert all(set(app.LANGUAGES).issubset(row) for row in app.STRINGS.values())
+assert all(app.STRINGS[code].keys() == app.STRINGS["tr"].keys() for code in app.LANGUAGES)
 
 with tempfile.TemporaryDirectory() as temporary:
     app.STATE_DIR = Path(temporary)

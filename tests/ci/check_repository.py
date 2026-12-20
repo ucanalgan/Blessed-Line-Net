@@ -4,7 +4,7 @@
 Run from anywhere: python3 tests/ci/check_repository.py
 Exit code 1 when a check fails. Untranslated strings are only reported.
 """
-import csv
+import json
 import re
 import sys
 from collections import Counter
@@ -51,34 +51,42 @@ def check_versions():
 
 
 def check_languages():
-    path = "src/BlessedLine.Desktop/Languages.tsv"
-    with (ROOT / path).open(encoding="utf-8", newline="") as file:
-        rows = list(csv.reader(file, delimiter="\t"))
-    header, body = rows[0], rows[1:]
-    if header[:3] != ["key", "tr", "en"] or len(header) != 12:
-        return fail(f"{path}: unexpected header {header}.")
-    for key, count in Counter(row[0] for row in body).items():
-        if count > 1:
-            fail(f"{path}: duplicate key {key}.")
+    folder = ROOT / "src/BlessedLine.Desktop/Languages"
+
+    def unique(pairs):
+        for key, count in Counter(key for key, _ in pairs).items():
+            if count > 1:
+                fail(f"{path.name}: duplicate key {key}.")
+        return dict(pairs)
+
+    path = folder / "index.json"
+    codes = [language["code"] for language in json.loads(path.read_text(encoding="utf-8"))]
+    files = sorted(item.stem for item in folder.glob("*.json") if item.name != "index.json")
+    if sorted(codes) != files:
+        return fail(f"Languages/index.json lists {sorted(codes)}, but the files are {files}.")
+    texts = {}
+    for code in codes:
+        path = folder / f"{code}.json"
+        texts[code] = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
+
     placeholders = re.compile(r"\{\d+\}")
-    for row in body:
-        if len(row) != len(header):
-            fail(f"{path}: {row[0]} has {len(row)} columns, expected {len(header)}.")
-            continue
-        for language, value in zip(header[1:], row[1:]):
-            if not value.strip():
-                fail(f"{path}: {row[0]} is empty for {language}.")
-        reference = sorted(placeholders.findall(row[1]))
-        for language, value in zip(header[2:], row[2:]):
-            if sorted(placeholders.findall(value)) != reference:
-                fail(f"{path}: {row[0]} placeholders differ in {language}.")
-    english = header.index("en")
-    for index, language in enumerate(header):
-        if language in ("key", "tr", "en"):
-            continue
-        same = sum(1 for row in body if len(row) == len(header) and row[index] == row[english] and len(row[english]) > 6)
-        print(f"info  {language}: {same} strings still identical to English")
-    print(f"ok    Languages.tsv: {len(body)} keys, 11 languages")
+    reference, english = texts["tr"], texts["en"]
+    for code, entries in texts.items():
+        for key in reference.keys() - entries.keys():
+            fail(f"{code}.json: {key} is missing.")
+        for key in entries.keys() - reference.keys():
+            fail(f"{code}.json: {key} does not exist in tr.json.")
+        if entries.keys() == reference.keys() and list(entries) != list(reference):
+            fail(f"{code}.json: keys are not in the same order as tr.json.")
+        for key, value in entries.items():
+            if not isinstance(value, str) or not value.strip():
+                fail(f"{code}.json: {key} is empty.")
+            elif key in reference and sorted(placeholders.findall(value)) != sorted(placeholders.findall(reference[key])):
+                fail(f"{code}.json: {key} placeholders differ from tr.json.")
+        if code not in ("tr", "en"):
+            same = [key for key, value in entries.items() if value == english.get(key) and len(value) > 6]
+            print(f"info  {code}: {len(same)} strings still identical to English")
+    print(f"ok    Languages: {len(reference)} keys, {len(codes)} languages")
 
 
 def check_workflow_references():
