@@ -1,0 +1,13 @@
+[
+  {"code": "tr", "name": "Türkçe", "culture": "tr-TR"},
+  {"code": "en", "name": "English", "culture": "en-US"},
+  {"code": "zh", "name": "简体中文", "culture": "zh-CN"},
+  {"code": "hi", "name": "हिन्दी", "culture": "hi-IN"},
+  {"code": "es", "name": "Español", "culture": "es-ES"},
+  {"code": "ar", "name": "العربية", "culture": "ar-SA"},
+  {"code": "fr", "name": "Français", "culture": "fr-FR"},
+  {"code": "bn", "name": "বাংলা", "culture": "bn-BD"},
+  {"code": "pt", "name": "Português", "culture": "pt-BR"},
+  {"code": "ru", "name": "Русский", "culture": "ru-RU"},
+  {"code": "ur", "name": "اردو", "culture": "ur-PK"}
+]

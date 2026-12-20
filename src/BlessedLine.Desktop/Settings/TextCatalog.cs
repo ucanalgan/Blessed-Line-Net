@@ -1,5 +1,5 @@
 using System.Globalization;
-using System.IO;
+using System.Text.Json;
 using System.Windows;
 using BlessedLine.Core;
 
@@ -7,29 +7,19 @@ namespace BlessedLine.Desktop;
 
 internal static class TextCatalog
 {
-    internal sealed record Locale(string Code, string Name, string CultureName)
+    internal sealed record Locale(string Code, string Name, string Culture)
     {
-        public CultureInfo Culture => CultureInfo.GetCultureInfo(CultureName);
+        private Dictionary<string, string>? _texts;
+        public CultureInfo Info { get; } = CultureInfo.GetCultureInfo(Culture);
+        /// <summary>Read on first use, so only the languages someone picks take up memory.</summary>
+        public Dictionary<string, string> Texts => _texts ??= Read<Dictionary<string, string>>(Code);
     }
 
-    public static IReadOnlyList<Locale> Languages { get; } =
-    [
-        new("tr", "Türkçe", "tr-TR"),
-        new("en", "English", "en-US"),
-        new("zh", "简体中文", "zh-CN"),
-        new("hi", "हिन्दी", "hi-IN"),
-        new("es", "Español", "es-ES"),
-        new("ar", "العربية", "ar-SA"),
-        new("fr", "Français", "fr-FR"),
-        new("bn", "বাংলা", "bn-BD"),
-        new("pt", "Português", "pt-BR"),
-        new("ru", "Русский", "ru-RU"),
-        new("ur", "اردو", "ur-PK")
-    ];
+    /// <summary>Listed in Languages/index.json. Each language has its own file next to it.</summary>
+    public static IReadOnlyList<Locale> Languages { get; } = Read<Locale[]>("index");
 
-    private static readonly Dictionary<string, Dictionary<string, string>> Catalogs = ReadCatalogs();
     private static Locale _language = Languages[0];
-    public static CultureInfo Culture => _language.Culture;
+    public static CultureInfo Culture => _language.Info;
 
     public static Locale GetLanguage(string? code) => Languages.FirstOrDefault(item => item.Code == code) ?? Languages[0];
 
@@ -37,7 +27,7 @@ internal static class TextCatalog
 
     public static string Format(string key, params object[] args)
     {
-        var format = Catalogs[_language.Code][key];
+        var format = _language.Texts[key];
         return args.Length == 0 ? format : string.Format(Culture, format, args);
     }
 
@@ -51,29 +41,21 @@ internal static class TextCatalog
     }
 
     internal static string StatusOrLiteral(string? status) =>
-        status is null ? "" : Catalogs[_language.Code].GetValueOrDefault(status, status);
+        status is null ? "" : _language.Texts.GetValueOrDefault(status, status);
 
     public static string Bytes(long bytes) => Units.Format(bytes, Culture);
 
     public static ResourceDictionary WindowResources()
     {
         var resources = new ResourceDictionary();
-        foreach (var (key, value) in Catalogs[_language.Code]) resources.Add($"L_{key}", value);
+        foreach (var (key, value) in _language.Texts) resources.Add($"L_{key}", value);
         return resources;
     }
 
-    private static Dictionary<string, Dictionary<string, string>> ReadCatalogs()
+    private static T Read<T>(string name)
     {
-        using var reader = new StreamReader(typeof(TextCatalog).Assembly.GetManifestResourceStream("BlessedLine.Languages.tsv")
-            ?? throw new InvalidOperationException("Language catalog is missing."));
-        var header = reader.ReadLine()!.Split('\t');
-        var catalogs = header.Skip(1).ToDictionary(code => code, _ => new Dictionary<string, string>());
-        while (reader.ReadLine() is { } line)
-        {
-            var fields = line.Split('\t');
-            for (var column = 1; column < header.Length; column++)
-                catalogs[header[column]].Add(fields[0], fields[column]);
-        }
-        return catalogs;
+        using var stream = typeof(TextCatalog).Assembly.GetManifestResourceStream($"BlessedLine.Languages.{name}.json")
+            ?? throw new InvalidOperationException($"Language file {name}.json is missing.");
+        return JsonSerializer.Deserialize<T>(stream, JsonSerializerOptions.Web)!;
     }
 }

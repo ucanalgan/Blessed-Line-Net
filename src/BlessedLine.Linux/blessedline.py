@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """BlessedLine's Linux network-interface monitor."""
 import argparse
-import csv
 import fcntl
 import json
 import os
@@ -14,16 +13,17 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 from tkinter import messagebox, ttk
 
-LANGUAGES = {
-    "tr": "Türkçe", "en": "English", "zh": "简体中文", "hi": "हिन्दी",
-    "es": "Español", "ar": "العربية", "fr": "Français", "bn": "বাংলা",
-    "pt": "Português", "ru": "Русский", "ur": "اردو",
-}
-CATALOG = Path(__file__).with_name("Languages.tsv")
-if not CATALOG.exists():
-    CATALOG = Path(__file__).resolve().parent.parent / "BlessedLine.Desktop" / "Languages.tsv"
-with CATALOG.open(encoding="utf-8", newline="") as catalog_file:
-    STRINGS = {row["key"]: row for row in csv.DictReader(catalog_file, delimiter="\t")}
+CATALOG = Path(__file__).with_name("Languages")
+if not CATALOG.is_dir():
+    CATALOG = Path(__file__).resolve().parent.parent / "BlessedLine.Desktop" / "Languages"
+
+
+def read_catalog(name):
+    return json.loads((CATALOG / f"{name}.json").read_text(encoding="utf-8"))
+
+
+LANGUAGES = {language["code"]: language["name"] for language in read_catalog("index")}
+STRINGS = {code: read_catalog(code) for code in LANGUAGES}
 
 STATE_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "blessedline"
 NETWORK_DIR = Path("/sys/class/net")
@@ -122,7 +122,7 @@ class Monitor:
         self.tick()
 
     def label(self, key, *args):
-        return STRINGS[key][self.locale].format(*args)
+        return STRINGS[self.locale][key].format(*args)
 
     def units(self, size):
         value = next(((size / scale, suffix) for scale, suffix in

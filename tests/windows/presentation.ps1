@@ -129,7 +129,8 @@ foreach ($language in @('en', 'ar')) {
     try {
         Press SettingsButton
         $null = ById PaletteList
-        if ((ById PresentationOptions).Current.Name -ne 'Appearance and notifications') {
+        $texts = Get-Content (Join-Path $PSScriptRoot "../../src/BlessedLine.Desktop/Languages/$language.json") -Raw -Encoding utf8 | ConvertFrom-Json
+        if ((ById PresentationOptions).Current.Name -ne $texts.PresentationOptions) {
             throw "Appearance settings were not displayed in $language."
         }
         if ($language -eq 'ar') {
