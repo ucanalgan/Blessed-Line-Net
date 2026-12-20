@@ -1,4 +1,4 @@
-# RetroNet Control — Claude geliştirme promptu
+# RetroNet Control — ürün şartnamesi
 
 ## 1. Rolün ve teslim edeceğin ürün
 

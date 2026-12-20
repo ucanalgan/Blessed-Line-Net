@@ -15,7 +15,7 @@ public sealed class BusyAppsTests
     [Fact]
     public void BackgroundChatterStaysOut()
     {
-        Run(60, ("claude", 8_000), ("svchost", 30_000));
+        Run(60, ("editor", 8_000), ("svchost", 30_000));
         Assert.Empty(_apps.Order);
     }
 

@@ -2,7 +2,7 @@
 
 ## Çalıştırma talimatı
 
-Ekli RetroNet_Control_Claude_Prompt.md ürün şartnamesidir. Bu plan onun onay akışını günceller. Bu iki dosyayı birlikte kullan. Hemen depoyu incele, Faz 0–5'i sırayla uygula, komutları kendin çalıştır ve düzeltilebilir hataları gider. Faz sonunda kısa kayıt bırakıp sonraki faza geç. Nihai hedef Türkçe, çevrimdışı çalışan Windows 11 x64 uygulamasının kurulabilir paketidir. Her fazın yapabildiğin kısmını tamamla. Gerçek makinenin bağlantısını kesebilecek deneyi yalnız izinli, izole Windows ortamında çalıştır.
+Ekli RetroNet_Control_Sartname.md ürün şartnamesidir. Bu plan onun onay akışını günceller. Bu iki dosyayı birlikte kullan. Hemen depoyu incele, Faz 0–5'i sırayla uygula, komutları kendin çalıştır ve düzeltilebilir hataları gider. Faz sonunda kısa kayıt bırakıp sonraki faza geç. Nihai hedef Türkçe, çevrimdışı çalışan Windows 11 x64 uygulamasının kurulabilir paketidir. Her fazın yapabildiğin kısmını tamamla. Gerçek makinenin bağlantısını kesebilecek deneyi yalnız izinli, izole Windows ortamında çalıştır.
 
 ## Faz 0 • Ortam ve ölçüm deneyleri
 
