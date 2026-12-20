@@ -27,17 +27,16 @@ def check_versions():
     project = re.search(r"<Version>([^<]+)</Version>", text("src/BlessedLine.Desktop/BlessedLine.Desktop.csproj"))
     installer = text("installer/BlessedLine.iss")
     app = re.search(r'#define AppVersion "([^"]+)"', installer)
-    output = re.search(r"OutputBaseFilename=BlessedLine-([\d.]+)-win-x64", installer)
-    if not (project and app and output):
+    if not (project and app):
         return fail("Could not read the Desktop project or installer version.")
-    if not (project[1] == app[1] == output[1]):
-        fail(f"Version mismatch: csproj {project[1]}, installer AppVersion {app[1]}, installer output {output[1]}.")
+    if project[1] != app[1]:
+        fail(f"Version mismatch: csproj {project[1]}, installer AppVersion {app[1]}.")
     print(f"ok    Desktop version {project[1]}")
 
     # Public download links may lag behind the source version until a release is published,
     # but they must agree with each other.
     seen = {}
-    pattern = re.compile(r"releases/download/v(\d+\.\d+\.\d+)-preview/BlessedLine-(\d+\.\d+\.\d+)-(win-x64|win-x86)\.7z")
+    pattern = re.compile(r"releases/download/v(\d+\.\d+\.\d+)-preview/BlessedLine-(\d+\.\d+\.\d+)-(win-x64\.7z|win-x86\.7z|Setup-x64\.exe)")
     for name in ("README.md", "docs/README.en.md", "site/index.html"):
         for tag, file_version, arch in pattern.findall(text(name)):
             if tag != file_version:

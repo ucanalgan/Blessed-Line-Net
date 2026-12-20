@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Sürümü derler, imzalar ve istenirse GitHub'a taslak olarak yükler.
+    Sürümü derler, kurulum programını hazırlar, imzalar ve istenirse GitHub'a taslak olarak yükler.
 .EXAMPLE
     ./tools/release.ps1            # yalnızca üretir ve imzalar
     ./tools/release.ps1 -Upload    # ayrıca GitHub'da taslak oluşturur
@@ -21,11 +21,13 @@ function Run([scriptblock] $command, [string] $failure) { & $command; if ($LASTE
 $version = ([xml](Get-Content src/BlessedLine.Desktop/BlessedLine.Desktop.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 if (!$Output) { $Output = Join-Path (Get-Location) "artifacts/release-$version" }
 $tag = "v$version-preview"
+$inno = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 $sevenZip = @("$env:ProgramFiles\7-Zip\7z.exe", "${env:ProgramFiles(x86)}\7-Zip\7z.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 
 Step "BlessedLine $version için ön denetim"
 if (!(Test-Path $Key)) { throw "Şifreli anahtar bulunamadı: $Key. Önce docs/guncelleme-yayini.md içindeki 'Anahtarı şifrele' adımını yap." }
 if (!$sevenZip) { throw '7-Zip kurulu değil.' }
+if (!$inno) { throw 'Inno Setup 6 kurulu değil. Kurmak için: winget install JRSoftware.InnoSetup' }
 if (Test-Path $Output) { throw "$Output zaten var. Yeniden üretmek için önce o klasörü sil." }
 if (git status --porcelain) { throw 'Commit edilmemiş değişiklik var.' }
 if ($Upload) {
@@ -69,7 +71,11 @@ foreach ($arch in 'x64', 'x86') {
     try { Run { & $sevenZip a -t7z -mx=9 -bso0 -bsp0 (Join-Path $package "BlessedLine-$version-win-$arch.7z") BlessedLine } 'Arşiv oluşturulamadı.' }
     finally { Pop-Location }
 }
-$sums = Get-ChildItem $package -Filter '*.7z' | Sort-Object Name | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)" }
+
+Step 'Kurulum programı'
+Run { & $inno /Qp "/DSource=$(Join-Path $Output 'x64/BlessedLine')" "/O$package" installer/BlessedLine.iss } 'Kurulum programı derlenemedi.'
+
+$sums = Get-ChildItem $package -File | Where-Object { $_.Extension -in '.7z', '.exe' } | Sort-Object Name | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)" }
 [IO.File]::WriteAllText((Join-Path $package "BlessedLine-$version-SHA256SUMS.txt"), (($sums -join "`n") + "`n"))
 
 $files = Get-ChildItem $package -File | Where-Object { !$SkipFull -or $_.Name -notlike '*-full.zip' }
