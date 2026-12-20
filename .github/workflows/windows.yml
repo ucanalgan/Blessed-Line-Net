@@ -1,7 +1,7 @@
 name: BlessedLine Windows smoke test
 on:
   push:
-    branches: [main, 'revision/**']
+    branches: [main, 'release/**']
     tags: ['v*-preview']
   pull_request:
     branches: [main]

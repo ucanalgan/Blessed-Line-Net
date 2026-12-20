@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <!-- Keeps the builder's folder and user name out of published files. -->
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+    <ContinuousIntegrationBuild Condition="'$(Configuration)' == 'Release'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+</Project>
