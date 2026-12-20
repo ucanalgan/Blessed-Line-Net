@@ -29,7 +29,7 @@ Windows’ta eski sürüm açıksa bildirim alanındaki simgeden **Çıkış**�
 
 [![BlessedLine küçük paneli](docs/gallery/mini-panel.png)](docs/gallery/mini-panel.png)
 
-**Kullanım geçmişi** indirme ve yüklemeyi ayrı gösterir. Aynı pencerede uygulama sıralaması, GSB karşılaştırması ve ping sekmeleri bulunur.
+**Kullanım geçmişi** indirme ve yüklemeyi ayrı gösterir. Aynı pencerede uygulama sıralaması, ağ ve ping sekmeleri bulunur.
 
 [![BlessedLine kullanım geçmişi](docs/gallery/usage-history.png)](docs/gallery/usage-history.png)
 
@@ -43,7 +43,7 @@ Görseller, örnek bir sayaçla çalışan Windows sürümünden alınır ve yen
 - **Kotayı düzenle…** bölümünde kota ile **Uyarı payı (MB)** birlikte kaydedilir. İlk açılışta toplam kota 1.000 MB, uyarı payı 100 MB’dir. Yeni sayaçların uyarı payı 100 MB’dir. Mevcut sayaçların kaydedilmiş değeri korunur. Erken uyarıyı kapatmak için payı 0 yapabilirsin.
 - Uyarı ve kota doldu pencereleri önde açılır. **Kullanmaya devam et**, **Kota ekle** menüsündeki +100, +200, +500 ve +1000 MB seçeneklerinden biri ya da **Wi-Fi’yi kapat** ile işlem yapabilirsin. Pencere açıkken sayaç çalışır.
 - **Kota dolunca Wi-Fi’yi kapat** seçeneği kayıtlıysa yeni trafik kotayı geçtiğinde ve cihaz yetkileri izin verdiğinde bu bilgisayarın seçili Wi-Fi radyosu kapanır. Kota dolduktan sonra devam etmek veya yeterli kota eklemek radyoyu açar. Windows eski ağ profilini okumaya izin verdiyse BlessedLine aynı profile bağlanmayı dener.
-- **Ayarlar…** içinde **XP Klasik** veya **Windows 7 Aero** görünümünü seçebilirsin. Pencere çerçevesi, yazı tipi ve denetimler temayla birlikte değişir. Ana pencere ve küçük çubuk için uygulama listesini ayrı ayrı açabilirsin. Dili Türkçe ve on ek dil arasından seçebilir, üç uyarı sesini dinleyebilirsin.
+- **Ayarlar…** içinde **XP Klasik** veya **Windows 7 Aero** görünümünü seçebilirsin. Pencere çerçevesi, yazı tipi ve denetimler temayla birlikte değişir. Ana pencerede uygulama listesini gizleyebilirsin. Dili Türkçe ve on ek dil arasından seçebilir, üç uyarı sesini dinleyebilirsin.
 
 ## Güncelleme
 
@@ -54,13 +54,12 @@ Görseller, örnek bir sayaçla çalışan Windows sürümünden alınır ve yen
 - Windows’ta ağ değiştiğinde BlessedLine o ağın sayacını seçer. Evdeki iki Wi-Fi adını aynı sayaçta toplamak için ikinci ağa bağlanıp **Kullanım → Ağ** bölümünde mevcut ağı seç. **Kotayı düzenle → Sil** seçili sayacı kaldırır. Tüm sayaçları silersen ana ekrandan yeniden sayaç ekleyebilirsin.
 - **Kullanım → Geçmiş** ekranında tarih aralığını ve ağı seç. Son 45 günlük aralıkta bir güne tıklayıp saatlerine inebilirsin. İndirme ve yükleme ayrı gösterilir. **CSV aktar** seçilen tarih aralığının ağ ve uygulama toplamlarını kaydeder. Ağ adları, IP adresleri ve tam dosya yolları CSV’ye eklenmez.
 - **Kullanım → Uygulamalar** bugün en çok indirenleri, en çok yükleyenleri ve son bir saatin en yoğun uygulamalarını gösterir. Kapanan uygulamalar da yer alır. Benzer süreçleri gruplamak ölçüm görünümünü değiştirir. Ağ kuralları tek tek EXE dosyalarına uygulanır.
-- **Kullanım → Ağ** bölümünde GSB portalında gördüğün kalan MB’yi başlangıçta ve sonda gir. BlessedLine portal farkını yerelde ölçülen indirme ve iki yönün toplamıyla karşılaştırır.
-- **Kullanım → Ping** ağ geçidine son beş dakikadaki ölçümleri, paket kaybını ve gecikme dalgalanmasını gösterir. Bağlantı sakinken ve normal kullanım yoğunlaştığında gecikmeyi karşılaştırır. İstersen hedef IP’yi değiştirebilirsin.
+- **Kullanım → Ping** internet sunucusuna son beş dakikadaki ölçümleri, paket kaybını ve gecikme dalgalanmasını gösterir. Bağlantı sakinken ve normal kullanım yoğunlaştığında gecikmeyi karşılaştırır. İstersen hedef IP’yi değiştirebilirsin.
 
 ## Görünüm ve bildirimler
 
 - **Ayarlar** içinde XP Klasik için **Zeytin** veya **Gümüş**, Windows 7 Aero için **Gece mavisi** seçilebilir. Her temanın paleti ayrı saklanır.
-- **Kullanım → Ağ ve GSB → Ağ adı ve rengi** üzerinden ağın görünen adını ve rengini ayarla. Adı boş bırakmak ağın kendi adını geri getirir. Ad ana ekranda ve mini panelde görünür. Renk, ana ekrandaki bağlantı satırına ve ağ kutusuna uygulanır.
+- **Kullanım → Ağ → Ağ adı ve rengi** üzerinden ağın görünen adını ve rengini ayarla. Adı boş bırakmak ağın kendi adını geri getirir. Ad ana ekranda ve mini panelde görünür. Renk, ana ekrandaki bağlantı satırına ve ağ kutusuna uygulanır.
 - **Ayarlar → Görünüm ve bildirimler** mini paneldeki trafik oklarını, görev çubuğundaki kota çubuğunu ve tepsi rozetini açıp kapatır. Aynı bölümden ağ profili değişince bildirim almayı açabilir ve kota uyarısı, kota dolması ve kota kaydı seslerini ayrı ayrı seçebilirsin.
 - Kota uyarısında son bir saatin ölçülen trafiğinde en çok indiren uygulama gösterilebilir. Bilgi, uygulama ölçümü ve yakın tarihli indirme kaydı olduğunda görünür.
 
@@ -70,13 +69,17 @@ Görseller, örnek bir sayaçla çalışan Windows sürümünden alınır ve yen
 - Satırın sonundaki kilide basarak interneti kes veya geri aç. Üstteki sıfırlama simgesi BlessedLine’ın uygulama kurallarını, veri kotalarını ve QoS ayarlarını kaldırır. Windows yönetici onayı kurallar değişirken gerekebilir. Mevcut yönetici yardımcısı varsa onun yetkileri kullanılır.
 - Sağ tık menüsünden uygulamayı favoriye al. Favoriler her sıralamada önce gelir ve açılışlar arasında saklanır.
 - **Ayarlar → Trafik renklerini göster** açıkken indirme veya yükleme hızı 100 KB/sn’de sarıya, 1 MB/sn’de kırmızıya geçer.
-- Ping, seçili bağlantının **yerel ağ geçidine** ICMP gidiş dönüşünü gösterir. Yanıt yoksa çizgi görünür. **Wi-Fi bilgileri**, bağlı ağın sinyalini, kanalını, bağlantı hızlarını, IP yapılandırmasını ve Windows’un bildirdiği yakındaki ağları tıklayıp kopyalayabileceğin kutularda gösterir. Erişim noktası yayınlarsa ülke kodu ile üretici, model ve cihaz kategorisi de görünür. Ülke kodu telsiz ayarını belirtir. Windows erişim için konum izni isterse panelden ilgili ayarları açabilirsin.
+- Ping, **internete** gidiş dönüş süresidir. 1.1.1.1 ve 8.8.8.8 adreslerinden hızlı yanıt vereni kullanır, ağ ping’i engelliyorsa 443 numaralı porta bağlantı süresini ölçer. Son beş ölçümün ortancası yazılır. Üzerine gelince hedef ve yerel ağ gecikmesi görünür. Pencere açıkken birkaç saniyede bir ölçüm yapılır. Yanıt yoksa çizgi görünür. **Wi-Fi bilgileri**, bağlı ağın sinyalini, kanalını, bağlantı hızlarını, IP yapılandırmasını ve Windows’un bildirdiği yakındaki ağları tıklayıp kopyalayabileceğin kutularda gösterir. Erişim noktası yayınlarsa ülke kodu ile üretici, model ve cihaz kategorisi de görünür. Ülke kodu telsiz ayarını belirtir. Windows erişim için konum izni isterse panelden ilgili ayarları açabilirsin.
 
 Kurallar EXE yoluna göre uygulanır. Paylaşılan Windows hizmetlerinde ve ayrı EXE kimliği bulunmayan satırlarda ağ müdahalesi kapalıdır. [Doğrulama raporu](docs/dogrulama.md#blessedline-060)
 
+## Aktif İndirmeler
+
+Ölçüm açıkken en yoğun indirme yapan en fazla üç uygulama listenin üstünde gösterilir. Hızlar birkaç saniyeye yayılarak hesaplanır. Bir uygulama, öndekini en az 1,5 kat ve 5 saniye boyunca geçerse öne gelir, indirme durduktan yaklaşık 15 saniye sonra listeden çıkar. Ana pencerede bölümü sağındaki okla katlayabilirsin. Katlıyken başlıkta yalnızca en yoğun uygulama yazar.
+
 ## Küçük çubuk ve bildirim alanı
 
-**–** pencereyi ekranın sağ üstünde küçük çubuğa dönüştürür. Toplam kotayı, kalan miktarı ve iki yöndeki hızı burada görebilirsin. Dişli simgesinden kotayı küçük pencereyi kapatmadan düzenleyebilirsin. **□** ana pencereye döner. **×** pencereyi bildirim alanına gizler ve sayaç çalışmaya devam eder. Saatin yanındaki **∧** altında BlessedLine simgesine çift tıklayarak geri açabilirsin. Tamamen kapatmak için simgeye sağ tıklayıp **Çıkış**’ı seç.
+Küçük çubuk her zaman sade açılır. Sağındaki ok veya klavyedeki **↓** Aktif İndirmeler bölümünü gösterir, **↑** gizler. Panelin genişliği değişmez. Uygulamaların tamamı ana pencerede görünür. **–** pencereyi ekranın sağ üstünde küçük çubuğa dönüştürür. Toplam kotayı, kalan miktarı ve iki yöndeki hızı burada görebilirsin. Dişli simgesinden kotayı küçük pencereyi kapatmadan düzenleyebilirsin. **□** ana pencereye döner. **×** pencereyi bildirim alanına gizler ve sayaç çalışmaya devam eder. Saatin yanındaki **∧** altında BlessedLine simgesine çift tıklayarak geri açabilirsin. Tamamen kapatmak için simgeye sağ tıklayıp **Çıkış**’ı seç.
 
 Sayaç ve ayarların konumu `%LOCALAPPDATA%\BlessedLine\state.json` dosyasıdır. Ana pencerenin uygulama toplamları o ölçüm oturumuna aittir. Tarihsel toplamlar ve ölçüm kalitesi işaretleri cihazdaki `%LOCALAPPDATA%\BlessedLine\usage.db` dosyasında saklanır.
 

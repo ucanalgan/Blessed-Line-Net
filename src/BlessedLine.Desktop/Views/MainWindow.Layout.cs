@@ -26,10 +26,12 @@ public partial class MainWindow
         _details = !_details;
         ApplyLayout();
         UpdateDetailsStatus();
+        if (_details) _ = DiscoverAsync();
     }
 
     private void UpdateDetailsStatus()
     {
+        UpdateBusyPanel();
         var canStart = _measurement.CanStart;
         AuthorizeButton.Visibility = _details && canStart ? Visibility.Visible : Visibility.Collapsed;
         DetailStatus.Text = _details ? TextCatalog.Status(_discoveryStatus.Length > 0 ? _discoveryStatus : _measureStatus) : "";
@@ -52,7 +54,9 @@ public partial class MainWindow
         SettingsPopup.IsOpen = QuotaPopup.IsOpen = false;
         _mini = mini;
         _timer.Interval = TimeSpan.FromSeconds(1);
-        _details = mini ? _settings.MiniDetails : _settings.MainDetails;
+        // The mini panel always opens as a small bar; its arrow shows the active downloads.
+        _details = !mini && _settings.MainDetails;
+        if (!IsVisible) ClearBusyApps();
         ApplyLayout(repositionMain: restore);
         Show();
         UpdateAppRows(_policies.TakeTrayTotals(), 0);
@@ -95,6 +99,7 @@ public partial class MainWindow
         var area = screen.WorkingArea;
         var work = new Rect(fromPixels.Transform(new Point(area.Left, area.Top)), fromPixels.Transform(new Point(area.Right, area.Bottom)));
         var (monitors, primaryIndex) = GetMonitors();
+        UpdateBusyPanel();
         Topmost = _mini;
         ShowInTaskbar = !_mini;
         var mainSize = Math.Min(MainDefaultSize, Math.Min(work.Width, work.Height) - 12);
@@ -107,8 +112,9 @@ public partial class MainWindow
             if (_mini)
             {
                 MinWidth = MinHeight = 0;
-                Width = _details ? 462 : 304;
-                Height = _details ? 298 : 138;
+                // Details only extend the bar downwards; its width and place stay the same.
+                Width = 336;
+                Height = MiniHeight + (_details ? MiniBusyHeight : 0);
                 Left = work.Right - Width - 8;
                 Top = work.Top + 8;
             }
@@ -136,13 +142,16 @@ public partial class MainWindow
         finally { _applyingLayout = false; }
         NetworkPanel.Visibility = RatesPanel.Visibility = EditQuotaButton.Visibility = _mini ? Visibility.Collapsed : Visibility.Visible;
         MiniRates.Visibility = _mini ? Visibility.Visible : Visibility.Collapsed;
-        AppsPanel.Visibility = _mini && !_details ? Visibility.Collapsed : Visibility.Visible;
+        AppsPanel.Visibility = _mini ? Visibility.Collapsed : Visibility.Visible;
         Feedback.Visibility = _mini ? Visibility.Collapsed : Visibility.Visible;
         Applications.Visibility = _details ? Visibility.Visible : Visibility.Collapsed;
         AppSearchPanel.Visibility = _details && !_mini ? Visibility.Visible : Visibility.Collapsed;
         QuotaText.Visibility = _mini ? Visibility.Collapsed : Visibility.Visible;
         QuotaPercent.Visibility = _mini ? Visibility.Collapsed : Visibility.Visible;
         DetailsLabel.Text = _details ? T("HideDetails") : T("ShowDetails");
+        MiniChevron.Data = _details ? ChevronUp : ChevronDown;
+        MiniExpandButton.ToolTip = DetailsLabel.Text;
+        System.Windows.Automation.AutomationProperties.SetName(MiniExpandButton, DetailsLabel.Text);
         MiniButton.Content = _mini ? "□" : "–";
         MiniButton.ToolTip = _mini ? T("OpenMain") : T("MinimizeToMini");
         MiniQuotaButton.Visibility = _mini ? Visibility.Visible : Visibility.Collapsed;
@@ -213,7 +222,6 @@ public partial class MainWindow
     private void RememberDetails(object sender, RoutedEventArgs e)
     {
         _settings.MainDetails = PinDetails.IsChecked == true;
-        _settings.MiniDetails = PinMiniDetails.IsChecked == true;
         _details = _settings.MainDetails;
         ApplyLayout();
         UpdateDetailsStatus();

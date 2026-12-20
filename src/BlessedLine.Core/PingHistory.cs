@@ -17,6 +17,18 @@ public sealed class PingHistory
     public PingSample[] Read() => _samples.ToArray();
     public void Clear() => _samples.Clear();
 
+    /// <summary>
+    /// The value to display: the median of the latest answers, so one slow reply does not make it jump.
+    /// Null once the last three attempts went unanswered.
+    /// </summary>
+    public static long? Current(PingSample[] samples)
+    {
+        if (samples.Length >= 3 && samples[^3..].All(sample => sample.Milliseconds is null)) return null;
+        var recent = samples.TakeLast(5).Where(sample => sample.Milliseconds.HasValue)
+            .Select(sample => sample.Milliseconds!.Value).Order().ToArray();
+        return recent.Length == 0 ? null : recent[(recent.Length - 1) / 2];
+    }
+
     public static PingSummary Summarize(PingSample[] samples)
     {
         var successes = samples.Where(sample => sample.Milliseconds.HasValue).ToArray();

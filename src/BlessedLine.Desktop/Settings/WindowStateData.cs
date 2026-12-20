@@ -20,7 +20,7 @@ internal sealed class WindowStateData
     public bool TrayStatus { get; set; } = true;
     public bool NotifyNetworkChanges { get; set; }
     public bool MainDetails { get; set; } = true;
-    public bool MiniDetails { get; set; }
+    public bool BusyAppsOpen { get; set; } = true;
     public WifiQuota? ArmedWifi { get; set; }
     public WifiRecovery? WifiRecovery { get; set; }
     public string Language { get; set; } = "tr";

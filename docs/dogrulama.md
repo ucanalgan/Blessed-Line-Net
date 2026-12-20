@@ -64,7 +64,6 @@ Boşta ve canlı ölçüm senaryoları yaklaşık 100 ms aralıkla örneklendi. 
 |---|---|
 | 1. Ağ başına kota ve ağ eşleme | Windows test ağında eski sayaç okunup mevcut profile taşındı. İki SSID arasında geçiş ve eşleme için fiziksel Wi-Fi doğrulaması gerekiyor. |
 | 2. Saatlik ve günlük geçmiş | Saatlik/günlük birleştirme çekirdek testiyle, Geçmiş sekmesi Windows arayüz testiyle kontrol edildi. |
-| 3. GSB karşılaştırması | Windows ekranında 1.000 ve 999 MB girişleriyle portal azalışı 1 MB hesaplandı. GSB portal hesabı kullanılmadı. |
 | 4. CSV | Çekirdek testi indirme/yükleme sütunlarını, ağın yerel kimlikle temsilini ve formül başlangıçlarının temizlenmesini doğruladı. |
 | 5. Uygulama grupları | Windows ekranında gruplama değiştirildi. Mevcut uygulama kural testleri aynı EXE’nin ağ erişimini doğruladı. |
 | 6. En çok harcayan uygulamalar | Sıralama sekmesi açıldı. Gerçek bir indirmeden kalan uygulama toplamı süreç kapandıktan sonra yerel SQLite deposundan okundu. |
@@ -76,7 +75,7 @@ Boşta ve canlı ölçüm senaryoları yaklaşık 100 ms aralıkla örneklendi. 
 | 12. Performans kapısı | İndirilen iki Windows paketinde başlangıç, boş tepsi ve gerçek ölçüm yardımcısıyla geçmiş ekranı örneklendi. |
 | 13. Sayaç silme | Son sayaç Windows onay penceresinden silindi. Yeni sayaç düğmesi yeniden başlatmadan sonra da görünür kaldı. |
 
-Fiziksel Wi-Fi ağları arasında geçiş, radyo kapatma ve geri bağlanma, canlı GSB portalı ve %125/%150 sistem ekran ölçekleri için doğrulama bekliyor. GitHub profil düzenlemesi bağlı hesabın HTTP 403 yetki yanıtına takıldı. [Sürüm ve sağlama toplamları](https://github.com/ugrqn/Blessed-Line-Net/releases/tag/v0.7.0-preview) · [Galeri](gallery/)
+Fiziksel Wi-Fi ağları arasında geçiş, radyo kapatma ve geri bağlanma ve %125/%150 sistem ekran ölçekleri için doğrulama bekliyor. GitHub profil düzenlemesi bağlı hesabın HTTP 403 yetki yanıtına takıldı. [Sürüm ve sağlama toplamları](https://github.com/ugrqn/Blessed-Line-Net/releases/tag/v0.7.0-preview) · [Galeri](gallery/)
 
 Yayımdan sonra iki Windows arşivi ve indirme kartları herkese açık bağlantılardan yeniden indirildi. SHA-256 değerleri yerel yayın manifestiyle eşleşti. Yeni paketten alınan altı galeri görseli kırpma, okunabilirlik ve ekrandaki örnek veriler için kontrol edildi. [Otomatik galeri kaydı](https://github.com/ugrqn/Blessed-Line-Net/actions/runs/46180929107)
 

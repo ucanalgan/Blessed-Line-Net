@@ -96,15 +96,59 @@
                     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
                     <StackPanel><TextBlock Text="{DynamicResource L_Download}" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="DownloadRate" FontWeight="Bold" FontSize="17" Text="—"/></StackPanel>
                     <StackPanel Grid.Column="1"><TextBlock Text="{DynamicResource L_Upload}" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="UploadRate" Text="—" FontWeight="Bold" FontSize="17"/></StackPanel>
-                    <StackPanel Grid.Column="2" ToolTip="{DynamicResource L_PingTarget}"><TextBlock Text="Ping" Foreground="{DynamicResource Muted}"/>
+                    <StackPanel x:Name="PingPanel" Grid.Column="2" ToolTip="{DynamicResource L_PingTarget}"><TextBlock Text="Ping" Foreground="{DynamicResource Muted}"/>
                         <TextBlock x:Name="PingValue" Text="—" FontWeight="Bold" FontSize="17"/></StackPanel>
                 </Grid>
                 <Grid x:Name="MiniRates" DockPanel.Dock="Top" Visibility="Collapsed">
-                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-                    <TextBlock x:Name="MiniDownloadLabel" FontWeight="Bold"><Run x:Name="MiniDownloadGlyph" Text="↓ "/><Run Text="{Binding Text, ElementName=DownloadRate, Mode=OneWay}"/></TextBlock>
-                    <TextBlock x:Name="MiniUploadLabel" Grid.Column="1" FontWeight="Bold"><Run x:Name="MiniUploadGlyph" Text="↑ "/><Run Text="{Binding Text, ElementName=UploadRate, Mode=OneWay}"/></TextBlock>
-                    <TextBlock Grid.Column="2" FontWeight="Bold" ToolTip="{DynamicResource L_PingTarget}"><Run Text="Ping "/><Run Text="{Binding Text, ElementName=PingValue, Mode=OneWay}"/></TextBlock>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="1.35*"/><ColumnDefinition Width="1.35*"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <Image x:Name="MiniDownloadIcon" Width="18" Height="18" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="MiniDownloadLabel" FontWeight="Bold" VerticalAlignment="Center" Text="{Binding Text, ElementName=DownloadRate, Mode=OneWay}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Image x:Name="MiniUploadIcon" Width="18" Height="18" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="MiniUploadLabel" FontWeight="Bold" VerticalAlignment="Center" Text="{Binding Text, ElementName=UploadRate, Mode=OneWay}"/>
+                    </StackPanel>
+                    <TextBlock x:Name="MiniPing" Grid.Column="2" FontWeight="Bold" VerticalAlignment="Center" ToolTip="{DynamicResource L_PingTarget}"><Run Text="Ping "/><Run Text="{Binding Text, ElementName=PingValue, Mode=OneWay}"/></TextBlock>
+                    <Button x:Name="MiniExpandButton" Grid.Column="3" Click="ToggleDetails" Width="26" MinHeight="19" Height="19" Padding="0">
+                        <Path x:Name="MiniChevron" Data="M 0,0 L 4,4 8,0" Stroke="{DynamicResource Ink}" StrokeThickness="1.8"/></Button>
                 </Grid>
+                <StackPanel x:Name="BusyPanel" DockPanel.Dock="Top" Margin="0,7,0,4" Visibility="Collapsed">
+                    <DockPanel>
+                        <Button x:Name="BusyToggle" DockPanel.Dock="Right" Click="ToggleBusyApps" Width="26" MinHeight="19" Height="19" Padding="0"
+                                AutomationProperties.Name="{DynamicResource L_BusyApps}">
+                            <Path x:Name="BusyChevron" Data="M 0,0 L 4,4 8,0" Stroke="{DynamicResource Ink}" StrokeThickness="1.8"/></Button>
+                        <TextBlock Text="{DynamicResource L_BusyApps}" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="BusySummary" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="10,0,8,0" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                    <!-- Fixed height: applications come and go without moving the list below. -->
+                    <Border x:Name="BusyList" Style="{StaticResource Pane}" Height="70" Margin="0,4,0,0" Padding="2,1">
+                        <Grid>
+                            <TextBlock x:Name="BusyEmpty" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <ItemsControl x:Name="BusyItems" Focusable="False">
+                                <ItemsControl.ItemTemplate><DataTemplate>
+                                    <Button Click="OpenBusyApp" Cursor="Hand" ToolTip="{Binding App.Details}" AutomationProperties.Name="{Binding App.Name}" AutomationProperties.HelpText="{Binding RateText}">
+                                        <Button.Template><ControlTemplate TargetType="Button">
+                                            <Border x:Name="Row" Background="Transparent" Height="22" Padding="5,0"><ContentPresenter VerticalAlignment="Center"/></Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Alternate}"/></Trigger>
+                                                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Alternate}"/></Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate></Button.Template>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="86"/></Grid.ColumnDefinitions>
+                                            <Image Source="{Binding App.Icon}" Width="16" Height="16" HorizontalAlignment="Left"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding App.Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            <Border Grid.Column="2" Height="7" Margin="8,0,0,0" VerticalAlignment="Center" Background="{DynamicResource Alternate}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+                                                <Border Background="#459648"><Border.RenderTransform><ScaleTransform ScaleX="{Binding Share, Mode=OneWay}"/></Border.RenderTransform></Border></Border>
+                                            <TextBlock Grid.Column="3" Text="{Binding RateText}" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </Border>
+                </StackPanel>
                 <TextBlock x:Name="Feedback" DockPanel.Dock="Bottom" FontSize="11" Margin="0,3,0,0" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
                 <Popup x:Name="QuotaPopup" PlacementTarget="{Binding ElementName=EditQuotaButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
                     <Border Style="{StaticResource Pane}" Padding="12" Width="304">
@@ -156,7 +200,6 @@
                             <ComboBox x:Name="PaletteList" Margin="0,5,0,0" SelectionChanged="PaletteChanged"
                                       AutomationProperties.Name="{DynamicResource L_PaletteDefault}"/>
                             <CheckBox x:Name="PinDetails" Content="{DynamicResource L_AppsInMain}" Click="RememberDetails" Margin="0,10,0,4"/>
-                            <CheckBox x:Name="PinMiniDetails" Content="{DynamicResource L_AppsInMini}" Click="RememberDetails" Margin="0,0,0,10"/>
                             <CheckBox x:Name="StartupCheck" Content="{DynamicResource L_StartWithWindows}" Checked="StartupChanged" Unchecked="StartupChanged" Margin="0,0,0,10"/>
                             <CheckBox x:Name="AutoMeasureCheck" Content="{DynamicResource L_AutoMeasure}" Checked="AutoMeasureChanged" Unchecked="AutoMeasureChanged" Margin="0,0,0,10"/>
                             <CheckBox x:Name="QuietStartCheck" Checked="QuietStartChanged" Unchecked="QuietStartChanged" ToolTip="{DynamicResource L_QuietStartHint}" Margin="0,0,0,10"><TextBlock Text="{DynamicResource L_QuietStart}" TextWrapping="Wrap"/></CheckBox>

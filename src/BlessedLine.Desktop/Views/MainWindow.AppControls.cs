@@ -1,3 +1,4 @@
+using BlessedLine.Core;
 using System.ComponentModel;
 using System.Net.NetworkInformation;
 using System.Windows;
@@ -13,7 +14,7 @@ public partial class MainWindow
     private AppDetailsWindow? _appDetails;
     private WifiInfoWindow? _wifiInfo;
     private InsightsWindow? _insights;
-    private readonly Ping _ping = new();
+    private readonly LatencyProbe _latency = new();
     private bool _pingPending, _quickPolicyPending;
     private string _sortProperty = nameof(ApplicationRow.Name);
     private ListSortDirection _sortDirection = ListSortDirection.Ascending;
@@ -160,7 +161,14 @@ public partial class MainWindow
 
     private void WindowKeyDown(object sender, KeyEventArgs e)
     {
-        if (!_ready || _mini) return;
+        if (!_ready) return;
+        if (_mini)
+        {
+            if (e.Key != (_details ? Key.Up : Key.Down) || QuotaPopup.IsOpen) return;
+            ToggleDetails(this, e);
+            e.Handled = true;
+            return;
+        }
 
         if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
         {
@@ -259,33 +267,25 @@ public partial class MainWindow
         if (_quit || _pingPending || !IsVisible || _adapter is null) return;
         _pingPending = true;
         var generation = _usage.Generation;
-        var custom = _settings.PingHost;
-        var down = _usage.DownloadRate;
-        var up = _usage.UploadRate;
-        long? value = null;
-        var attempted = false;
+        var host = _settings.PingHost;
+        var (down, up) = (_usage.DownloadRate, _usage.UploadRate);
+        LatencyProbe.Reading? reading = null;
         try
         {
-            var gateway = _adapter.Interface.GetIPProperties().GatewayAddresses
-                .Select(entry => entry.Address)
+            var gateway = _adapter.Interface.GetIPProperties().GatewayAddresses.Select(entry => entry.Address)
                 .FirstOrDefault(address => !address.Equals(System.Net.IPAddress.Any) && !address.Equals(System.Net.IPAddress.IPv6Any));
-            var target = System.Net.IPAddress.TryParse(custom, out var address) ? address : gateway;
-            if (target is null) return;
-            attempted = true;
-            var result = await _ping.SendPingAsync(target, 1250);
-            if (result.Status == IPStatus.Success) value = result.RoundtripTime;
+            reading = await _latency.MeasureAsync(System.Net.IPAddress.TryParse(host, out var custom) ? custom : null, gateway, generation);
         }
-        catch (Exception ex) when (ex is PingException or NetworkInformationException or ObjectDisposedException or InvalidOperationException) { }
-        finally
-        {
-            _pingPending = false;
-            if (!_quit && _usage.Generation == generation && _settings.PingHost == custom)
-            {
-                if (attempted) _usage.Pings.Add(new(DateTimeOffset.Now, value, down, up));
-                PingValue.Text = value is long ms ? $"{ms:N0} ms" : "—";
-                PingValue.ToolTip = custom ?? T("PingTarget");
-            }
-        }
+        catch (NetworkInformationException ex) { System.Diagnostics.Debug.WriteLine(ex); }
+        finally { _pingPending = false; }
+
+        // The network or target may have changed while the answer was on its way.
+        if (reading is null || _quit || _usage.Generation != generation || _settings.PingHost != host) return;
+        _usage.Pings.Add(new(DateTimeOffset.Now, reading.Milliseconds, down, up));
+        PingValue.Text = PingHistory.Current(_usage.Pings.Read()) is long ms ? $"{ms:N0} ms" : "—";
+        _usage.PingDetail = T("PingDetail", reading.Target, reading.Tcp ? "TCP 443" : "ICMP",
+            reading.Gateway is long local ? $"{local:N0} ms" : "—");
+        PingPanel.ToolTip = MiniPing.ToolTip = T("PingTarget") + "\n" + _usage.PingDetail;
     }
 
     private void OpenWifiInfo(object sender, RoutedEventArgs e)
