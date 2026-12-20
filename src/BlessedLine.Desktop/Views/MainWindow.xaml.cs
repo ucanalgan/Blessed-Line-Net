@@ -442,7 +442,7 @@ public partial class MainWindow : Window
         _ping.Dispose();
         _policies.Changed -= RefreshPolicyRows;
         _policies.Failed -= ReportPolicyError;
-        if (_isAdmin && _ready) _wifi.Restore(reconnect: false);
+        if (_ready) _wifi.Restore(reconnect: false);
         if (_ready) Save();
     }
 }

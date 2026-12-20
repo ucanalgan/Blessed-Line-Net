@@ -148,16 +148,14 @@ public partial class App : Application
         var restoring = _settings.WifiRecovery?.Counter == counter.Id;
         if (restoring && _wifi!.Restore() is { } restoreError) return restoreError;
 
-        var original = (counter.LimitBytes, counter.LimitDelivered, counter.WarningDelivered, _settings.ArmedWifi);
+        var original = (counter.LimitBytes, counter.LimitDelivered, counter.WarningDelivered);
         if (action == QuotaAction.Extend)
             counter.Extend(bytes);
-        else if (_settings.ArmedWifi?.Counter == counter.Id && counter.LimitBytes is long limit && counter.UsedBytes >= limit)
-            _settings.ArmedWifi = null;
 
         try { _store.Save(_settings); }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
         {
-            (counter.LimitBytes, counter.LimitDelivered, counter.WarningDelivered, _settings.ArmedWifi) = original;
+            (counter.LimitBytes, counter.LimitDelivered, counter.WarningDelivered) = original;
             Debug.WriteLine(ex);
             return TextCatalog.Format("SaveError");
         }

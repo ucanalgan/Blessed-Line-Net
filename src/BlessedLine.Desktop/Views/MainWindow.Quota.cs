@@ -25,6 +25,7 @@ public partial class MainWindow
         PeriodList.SelectedIndex = (int)counter.Period;
         ResetDayInput.Text = Math.Clamp(counter.ResetDay, 1, 31).ToString(TextCatalog.Culture);
         ResetDayPanel.Visibility = counter.Period == QuotaPeriod.Monthly ? Visibility.Visible : Visibility.Collapsed;
+        ShowWifiHint();
         UpdateQuota();
     }
 
@@ -162,7 +163,6 @@ public partial class MainWindow
         if (Current is not { } counter) return;
         if (MessageBox.Show(this, T("ResetCounter", counter.Name), "BlessedLine", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes ||
             (_settings.WifiRecovery?.Counter == counter.Id && !RestoreWifi())) return;
-        ClearArming();
         counter.Reset();
         UpdateQuota();
         Save();
@@ -262,39 +262,49 @@ public partial class MainWindow
 
     private void ArmBlock(object sender, RoutedEventArgs e)
     {
-        if (!_ready || _syncingWifi) return;
-        if (Current is not { } counter || !_usage.Covers(counter)) return;
-        if (_settings.WifiRecovery is not null || counter.LimitBytes is not > 0 || counter.UsedBytes >= counter.LimitBytes ||
+        if (!_ready || _syncingWifi || Current is not { } counter) return;
+        if (_settings.WifiRecovery is not null) { RefuseArming(T("WifiOff")); return; }
+        if (!_usage.Covers(counter)) { RefuseArming(T("WifiOtherNetwork")); return; }
+        if (counter.LimitBytes is not > 0 ||
             _adapter?.Interface.NetworkInterfaceType != NetworkInterfaceType.Wireless80211 ||
             !Guid.TryParse(_adapter.Id, out var adapter))
         {
-            ClearArming();
-            Feedback.Text = T("NeedWifiQuota");
+            RefuseArming(T("NeedWifiQuota"));
             return;
         }
 
-        if (!_isAdmin)
+        var (needsAdmin, error) = WifiControl.CheckAccess(adapter);
+        if (error is not null)
         {
-            ClearArming();
+            RefuseArming(error);
+            if (!needsAdmin || _isAdmin) return;
+            QuotaPopup.IsOpen = false;
             OfferElevation("--arm-wifi");
-            return;
-        }
-
-        QuotaPopup.IsOpen = false;
-        var answer = MessageBox.Show(this, T("ConfirmWifiOff"),
-            "BlessedLine · Wi-Fi", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-        if (answer != MessageBoxResult.Yes || Current?.Id != counter.Id ||
-            !Guid.TryParse(_adapter?.Id, out var selected) || selected != adapter)
-        {
-            ClearArming();
             return;
         }
 
         _wifiQuota = new(counter.Id, adapter);
         Save();
-        Feedback.Text = T("WifiArmed");
+        ShowWifiHint();
         NotifyCurrentThreshold();
         UpdateQuota();
+    }
+
+    // Puts the tick back to the saved state and says why, next to the box the user just clicked.
+    private void RefuseArming(string reason)
+    {
+        _syncingWifi = true;
+        BlockCheck.IsChecked = _wifiQuota is not null && _wifiQuota.Counter == Current?.Id;
+        _syncingWifi = false;
+        Feedback.Text = reason;
+        ShowWifiHint(reason);
+    }
+
+    private void ShowWifiHint(string? reason = null)
+    {
+        BlockHint.Text = reason ?? (Current is not { } counter || _wifiQuota?.Counter != counter.Id ? ""
+            : counter.UsedBytes >= counter.LimitBytes ? T("WifiArmedFull") : T("WifiArmed"));
+        BlockHint.Visibility = BlockHint.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void DisarmBlock(object sender, RoutedEventArgs e)
@@ -302,6 +312,7 @@ public partial class MainWindow
         if (!_ready || _syncingWifi) return;
         _wifiQuota = null;
         Save();
+        ShowWifiHint();
     }
 
     private void ClearArming()
@@ -323,9 +334,6 @@ public partial class MainWindow
     internal void RestoreConnection()
     {
         if (_settings.WifiRecovery is null) return;
-        var blocked = _counters.FirstOrDefault(counter => counter.Id == _settings.WifiRecovery.Counter);
-        if (blocked is { LimitBytes: long limit } && blocked.UsedBytes >= limit)
-            ClearArming();
         if (!RestoreWifi())
         {
             if (!_isAdmin) OfferElevation("--restore-wifi");
@@ -357,6 +365,7 @@ public partial class MainWindow
     {
         QuotaPopup.PlacementTarget = (UIElement)sender;
         if (Current is null && _counters.Count > 0) Counters.SelectedItem = _counters[0];
+        ShowWifiHint();
         QuotaPopup.IsOpen = !QuotaPopup.IsOpen;
     }
 

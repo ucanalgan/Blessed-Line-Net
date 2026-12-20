@@ -135,8 +135,10 @@
                                 <Button x:Name="LowerButton" Content="−100 MB" Click="LowerLimit"/>
                                 <Button x:Name="ExtendButton" Content="+100 MB" Click="ExtendLimit" Margin="4,0,0,0"/>
                             </WrapPanel>
-                            <CheckBox x:Name="BlockCheck" Content="{DynamicResource L_WifiAtQuota}" Checked="ArmBlock" Unchecked="DisarmBlock" Margin="0,8"/>
-                            <WrapPanel><Button x:Name="PauseButton" Click="PauseCounter"/><Button Content="{DynamicResource L_Reset}" Margin="4,0" Click="ResetCounter"/><Button x:Name="DeleteCounterButton" Content="{DynamicResource L_Delete}" Click="DeleteCounter"/></WrapPanel>
+                            <CheckBox x:Name="BlockCheck" Content="{DynamicResource L_WifiAtQuota}" Checked="ArmBlock" Unchecked="DisarmBlock" Margin="0,8,0,0"
+                                      ToolTip="{DynamicResource L_ConfirmWifiOff}"/>
+                            <TextBlock x:Name="BlockHint" Margin="18,2,0,0" FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Visibility="Collapsed"/>
+                            <WrapPanel Margin="0,8,0,0"><Button x:Name="PauseButton" Click="PauseCounter"/><Button Content="{DynamicResource L_Reset}" Margin="4,0" Click="ResetCounter"/><Button x:Name="DeleteCounterButton" Content="{DynamicResource L_Delete}" Click="DeleteCounter"/></WrapPanel>
                         </StackPanel>
                     </Border>
                 </Popup>
