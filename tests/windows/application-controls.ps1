@@ -77,8 +77,10 @@ function Stop-Transfer($process) {
     if ($process -and !$process.HasExited) { $process.Kill(); $process.WaitForExit() }
 }
 
+# Search the table only: a recent download also lists the application under active downloads, which has no lock button.
 function FixtureRow {
-    $name = ByName $script:window 'BlessedFixture'
+    $table = ById $script:window 'Applications'
+    $name = if ($table) { ByName $table 'BlessedFixture' }
     $walker = [System.Windows.Automation.TreeWalker]::RawViewWalker
     while ($name -and $name.Current.ControlType -ne [System.Windows.Automation.ControlType]::DataItem) {
         $name = $walker.GetParent($name)
