@@ -2,7 +2,7 @@
 ;   dotnet publish src/BlessedLine.Desktop -c Release -r win-x64 --self-contained true -o artifacts/win-x64/Desktop
 ;   ISCC installer/BlessedLine.iss
 #define AppName "BlessedLine"
-#define AppVersion "0.8.0"
+#define AppVersion "0.8.1"
 #ifndef Source
   #define Source "..\artifacts\win-x64\Desktop"
 #endif

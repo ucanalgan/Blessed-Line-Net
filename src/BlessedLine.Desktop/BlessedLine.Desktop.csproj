@@ -12,7 +12,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
     <Product>BlessedLine</Product>
-    <Version>0.8.0</Version>
+    <Version>0.8.1</Version>
     <StartupHookSupport>false</StartupHookSupport>
     <AssemblyTitle>BlessedLine</AssemblyTitle>
     <Description>BlessedLine</Description>
