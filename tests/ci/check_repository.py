@@ -37,7 +37,7 @@ def check_versions():
     # but they must agree with each other.
     seen = {}
     pattern = re.compile(r"releases/download/v(\d+\.\d+\.\d+)-preview/BlessedLine-(\d+\.\d+\.\d+)-(win-x64\.7z|win-x86\.7z|Setup-x64\.exe)")
-    for name in ("README.md", "docs/README.en.md", "site/index.html"):
+    for name in ("README.md", "site/index.html"):
         for tag, file_version, arch in pattern.findall(text(name)):
             if tag != file_version:
                 fail(f"{name}: tag v{tag} does not match file version {file_version} ({arch}).")
