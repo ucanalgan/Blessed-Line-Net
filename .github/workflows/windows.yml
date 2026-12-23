@@ -48,7 +48,7 @@ jobs:
           if (!$version) { $version = $env:GITHUB_REF_NAME -replace '^v','' -replace '-preview$','' }
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a version like 0.7.1.' }
           "version=$version" >> $env:GITHUB_OUTPUT
-      - name: Get the downloadable package for this release
+      - name: Get the older packages to compare with
         if: startsWith(github.ref, 'refs/tags/v') || inputs.package_version != ''
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -56,11 +56,21 @@ jobs:
           persist-credentials: false
           path: release-files
           sparse-checkout: |
-            /BlessedLine-${{ steps.package.outputs.version }}-win-${{ matrix.arch }}.7z
-            /BlessedLine-${{ steps.package.outputs.version }}-SHA256SUMS.txt
             /BlessedLine-0.7.0-win-${{ matrix.arch }}.7z
             /BlessedLine-0.5.0-win-${{ matrix.arch }}.7z
           sparse-checkout-cone-mode: false
+      # Packages are only attached to the GitHub release. Runs after the checkout above, which empties the folder.
+      - name: Get the downloadable package for this release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.package_version != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_VERSION: ${{ steps.package.outputs.version }}
+        run: |
+          $version = $env:PACKAGE_VERSION
+          gh release download "v$version-preview" --repo $env:GITHUB_REPOSITORY --dir release-files `
+              --pattern "BlessedLine-$version-win-${{ matrix.arch }}.7z" --pattern "BlessedLine-$version-SHA256SUMS.txt"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Test the packaged executable
         if: startsWith(github.ref, 'refs/tags/v') || inputs.package_version != ''
         shell: pwsh
