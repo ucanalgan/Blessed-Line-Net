@@ -167,9 +167,10 @@ internal sealed class IslandWindow : Window
         }
         if (!IsVisible) Show();
         _view.Show(_source.Read());
-        // The pictures of the last opening are a few megabytes; hand them back once it has rested a while.
+        // The pictures of the last opening are a few megabytes; hand them back once it has rested a while. Resting for hours,
+        // it does the same every two minutes with what the samples leave behind; nothing moves then, so nobody can notice.
         if (_view.Shape.IsOpen) _rested = 0;
-        else if (++_rested == 4) GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        else if (++_rested % 120 == 4 && !_animating) GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
         if (_view.Shape.IsOpen) Refresh(apps: ++_ticks % 15 == 0, ping: _ticks % 4 == 0);
         if (_view.Shape.Moving) Animate();
     }
