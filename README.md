@@ -82,6 +82,15 @@ Kurallar EXE yoluna göre uygulanır. Paylaşılan Windows hizmetlerinde ve ayr�
 
 Küçük çubuk her zaman sade açılır. Sağındaki ok veya klavyedeki **↓** Aktif İndirmeler bölümünü gösterir, **↑** gizler. Panelin genişliği değişmez. Uygulamaların tamamı ana pencerede görünür. **–** pencereyi ekranın sağ üstünde küçük çubuğa dönüştürür. Toplam kotayı, kalan miktarı ve iki yöndeki hızı burada görebilirsin. Dişli simgesinden kotayı küçük pencereyi kapatmadan düzenleyebilirsin. **□** ana pencereye döner. **×** pencereyi bildirim alanına gizler ve sayaç çalışmaya devam eder. Saatin yanındaki **∧** altında BlessedLine simgesine çift tıklayarak geri açabilirsin. Tamamen kapatmak için simgeye sağ tıklayıp **Çıkış**’ı seç.
 
+### Ada (Beta)
+
+**Ayarlar → Küçük pencere → Ada (Beta)** seçilirse **–** düğmesi küçük çubuk yerine ekranın üst kenarında duran cam bir ada gösterir. Klasik çubuk varsayılan olarak kalır.
+
+- Adaya tıklayınca kalan kota, hızlar, ping ve son bir saatte en çok veri kullanan uygulamalar açılır. Dişli simgesi kota düzenlemeyi ana pencerede açar. Esc tuşu veya başka bir yere tıklamak adayı kapatır.
+- Adayı sürükleyip sola, ortaya veya sağa bırakabilirsin.
+- Sağ tık menüsünden kota çubuğunu, hızı veya ikisini birden seçebilir, adayı bildirim alanına gizleyebilirsin.
+- Tam ekran film, oyun ve sunumlarda ada ekrandan kalkar, çıkınca geri gelir.
+
 Sayaç ve ayarların konumu `%LOCALAPPDATA%\BlessedLine\state.json` dosyasıdır. Ana pencerenin uygulama toplamları o ölçüm oturumuna aittir. Tarihsel toplamlar ve ölçüm kalitesi işaretleri cihazdaki `%LOCALAPPDATA%\BlessedLine\usage.db` dosyasında saklanır.
 
 ## Yerel geliştirme

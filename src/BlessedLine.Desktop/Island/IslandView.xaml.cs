@@ -196,6 +196,8 @@ public partial class IslandView : UserControl
         Fit(ref _restWidth, _restText);
         Fit(ref _allWidth, _allText);
         Shape.PillWidth = _hover ? _allWidth : _restWidth;
+        // Resting, no frame follows that would move the words to where their new width belongs.
+        PlacePill();
 
         // Grows as soon as the text needs it, shrinks only when clearly too wide, so it does not twitch with every number.
         static void Fit(ref double width, double text)

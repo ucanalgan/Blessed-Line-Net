@@ -16,7 +16,7 @@ internal sealed class IslandGlass
     private const float LensWidth = 22, Bend = 0.8f;
     private const int InkRed = 9, InkGreen = 9, InkBlue = 12, Bands = 8;
     /// <summary>A few threads finish a frame in time; taking every core would be felt by whatever else is running.</summary>
-    internal static readonly ParallelOptions Few = new() { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 1, 4) };
+    internal static readonly ParallelOptions Few = new() { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 1, 3) };
     private readonly int _width, _height;
     private readonly float _scale, _lens;
     private readonly int[] _dots;
