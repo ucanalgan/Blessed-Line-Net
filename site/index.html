@@ -3,50 +3,75 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Windows için internet kullanımı ve kota sayacı. Internet usage and quota monitor for Windows.">
+  <meta property="og:title" content="BlessedLine">
+  <meta property="og:description" content="Internet usage and quota monitor for Windows">
+  <meta property="og:image" content="https://ugrqn.github.io/Blessed-Line-Net/gallery/hero-en.jpg">
   <title>BlessedLine</title>
+  <link rel="icon" href="./gallery/icon.png">
   <link rel="stylesheet" href="./style.css">
   <script src="./site.js" defer></script>
 </head>
 <body>
   <header class="top">
-    <div class="brand"><span class="signal" aria-hidden="true"><i></i><i></i><i></i></span> BlessedLine</div>
-    <div class="language"><label for="language" data-copy="language">Dil</label><select id="language"><option value="tr">Türkçe</option></select></div>
+    <a class="brand" href="./"><img src="./gallery/icon.png" alt="" width="30" height="30"> BlessedLine</a>
+    <div class="language">
+      <button type="button" data-language="tr" aria-pressed="true">Türkçe</button><button type="button" data-language="en" aria-pressed="false">English</button>
+      <label for="language" data-copy="language">Dil</label><select id="language"><option value="tr">Türkçe</option></select>
+    </div>
   </header>
   <main>
     <section class="hero">
-      <div>
-        <h1 data-copy="title">İnternet kullanımını takip et.</h1>
-        <p data-copy="intro">Hızları, toplam veriyi ve kalan kotayı tek pencerede gör. İstersen kota dolunca Wi‑Fi otomatik kapansın.</p>
-      </div>
-      <div class="meter" aria-hidden="true">
-        <div class="meter-title">BlessedLine <b>– □</b></div>
-        <div class="meter-content">
-          <div class="meter-track"><i></i></div>
-          <div class="meter-numbers"><b>150 MB</b> <span>/</span> 500 MB</div>
-        </div>
-      </div>
+      <h1 data-copy="title">İnternet kullanımını takip et.</h1>
+      <p data-copy="intro">Hızları, toplam veriyi ve kalan kotayı tek pencerede gör. İstersen kota dolunca Wi‑Fi otomatik kapansın.</p>
+      <a class="primary" href="https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.8.1-preview/BlessedLine-0.8.1-Setup-x64.exe"><span data-copy="main">Windows için indir</span> <small>0.8.1</small></a>
+      <img class="scene" data-picture="hero-*.webp" src="./gallery/hero-tr.webp" alt="BlessedLine" width="1200" height="600">
     </section>
-    <h2 id="systems" data-copy="downloads">İşletim sistemini seç</h2>
-    <section class="cards" aria-labelledby="systems" role="list">
-      <article class="card" role="listitem">
-        <p class="platform">WINDOWS</p><h3>64-bit <small>x64</small></h3>
-        <p data-copy="x64">Windows 11 ve 64 bit Windows 10 için taşınabilir paket.</p>
-        <a class="download" href="https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.8.0-preview/BlessedLine-0.8.0-win-x64.7z"><span aria-hidden="true">↓</span> <span data-copy="download">İndir</span> <small>.7z</small></a>
-      </article>
-      <article class="card" role="listitem">
-        <p class="platform">WINDOWS</p><h3>32-bit <small>x86</small></h3>
-        <p data-copy="x86">32 bit Windows 10 için taşınabilir paket.</p>
-        <a class="download" href="https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.8.0-preview/BlessedLine-0.8.0-win-x86.7z"><span aria-hidden="true">↓</span> <span data-copy="download">İndir</span> <small>.7z</small></a>
-      </article>
-      <article class="card" role="listitem">
-        <p class="platform">LINUX</p><h3 data-copy="linuxTitle">Önizleme</h3>
-        <p data-copy="linux">Debian ve Ubuntu için ağ sayacı. Python 3 ve Tk gerekir.</p>
-        <a class="download" href="https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.6.1-preview/BlessedLine-0.6.1-linux.tar.gz"><span aria-hidden="true">↓</span> <span data-copy="download">İndir</span> <small>.tar.gz</small></a>
-      </article>
+    <section class="features">
+        <article><h3 data-copy="quotaTitle">Kotanı takip eder</h3><p data-copy="quota">Her ağın kendi sayacı var: günlük, aylık ya da elle yenilenir.</p></article>
+        <article><h3 data-copy="earlyTitle">Erkenden uyarır</h3><p data-copy="early">Kota bu hızla erken bitecekse tahmini tarihi söyler.</p></article>
+        <article><h3 data-copy="appsTitle">Uygulamaları ayırır</h3><p data-copy="apps">Hangi program ne kadar indiriyor, canlı gör.</p></article>
+        <article><h3 data-copy="controlTitle">Denetim verir</h3><p data-copy="control">Bir uygulamanın internetini kes ya da ona sınır koy.</p></article>
+    </section>
+    <section class="island">
+      <img data-picture="*/island.webp" src="./gallery/tr/island.webp" alt="" width="1000" height="707" loading="lazy">
+      <div><h2><span data-copy="islandTitle">Ada</span> <sup>Beta</sup></h2><p data-copy="island">Küçülttüğünde ekranın üstünde duran cam ada. Tıklayınca açılır; tam ekran oyun ve filmlerde kendiliğinden kalkar.</p></div>
+    </section>
+    <section class="gallery">
+      <img data-picture="*/aero.webp" src="./gallery/tr/aero.webp" alt="Windows 7 Aero" width="1000" height="707" loading="lazy">
+      <img data-picture="*/xp.webp" src="./gallery/tr/xp.webp" alt="Windows XP" width="1000" height="707" loading="lazy">
+      <img data-picture="*/details.webp" src="./gallery/tr/details.webp" alt="" width="1000" height="707" loading="lazy">
+      <img data-picture="*/history.webp" src="./gallery/tr/history.webp" alt="" width="1000" height="707" loading="lazy">
+      <p data-copy="sample">Görseller örnek verilerle hazırlandı.</p>
+    </section>
+    <section id="downloads">
+      <h2 data-copy="downloads">İşletim sistemini seç</h2>
+      <div class="cards">
+        <article class="card main">
+          <p class="platform">WINDOWS</p><h3>Setup <small>x64</small></h3>
+          <p data-copy="setup">Windows 10 ve 11 için kurulum programı. Yönetici izni istemez.</p>
+          <a class="download" href="https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.8.1-preview/BlessedLine-0.8.1-Setup-x64.exe"><span data-copy="download">İndir</span> <small>.exe</small></a>
+        </article>
+        <article class="card">
+          <p class="platform">WINDOWS</p><h3>64-bit <small>x64</small></h3>
+          <p data-copy="x64">Windows 11 ve 64 bit Windows 10 için taşınabilir paket.</p>
+          <a class="download" href="https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.8.1-preview/BlessedLine-0.8.1-win-x64.7z"><span data-copy="download">İndir</span> <small>.7z</small></a>
+        </article>
+        <article class="card">
+          <p class="platform">WINDOWS</p><h3>32-bit <small>x86</small></h3>
+          <p data-copy="x86">32 bit Windows 10 için taşınabilir paket.</p>
+          <a class="download" href="https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.8.1-preview/BlessedLine-0.8.1-win-x86.7z"><span data-copy="download">İndir</span> <small>.7z</small></a>
+        </article>
+        <article class="card">
+          <p class="platform">LINUX</p><h3 data-copy="linuxTitle">Önizleme</h3>
+          <p data-copy="linux">Debian ve Ubuntu için ağ sayacı. Python 3 ve Tk gerekir.</p>
+          <a class="download" href="https://github.com/ugrqn/Blessed-Line-Net/releases/download/v0.6.1-preview/BlessedLine-0.6.1-linux.tar.gz"><span data-copy="download">İndir</span> <small>.tar.gz</small></a>
+        </article>
+      </div>
     </section>
     <footer>
-      <a href="https://github.com/ugrqn/Blessed-Line-Net/releases/tag/v0.8.0-preview" data-copy="release">Sürüm notları</a>
+      <a href="https://github.com/ugrqn/Blessed-Line-Net/releases/tag/v0.8.1-preview" data-copy="release">Sürüm notları</a>
       <a href="https://github.com/ugrqn/Blessed-Line-Net" data-copy="source">GitHub projesi</a>
     </footer>
   </main>
