@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
 using BlessedLine.Core;
+using BlessedLine.Desktop.Island;
 
 namespace BlessedLine.Desktop;
 
@@ -21,6 +22,7 @@ public partial class App : Application
     private WifiControl? _wifi;
     private AppPolicyController? _policies;
     private UsageMonitor? _usage;
+    private IslandWindow? _island;
     private bool _clearingPolicies;
     private readonly AppUpdater _updater = new();
     private System.Windows.Threading.DispatcherTimer? _updateTimer;
@@ -152,6 +154,12 @@ public partial class App : Application
 
     private void ShowWindow(bool mini)
     {
+        if (mini && _settings.MiniStyle == "Island")
+        {
+            ShowIsland();
+            return;
+        }
+        _island?.Close();
         if (MainWindow is MainWindow existing)
         {
             existing.ShowPanel(mini);
@@ -161,10 +169,46 @@ public partial class App : Application
         _monitor?.Dispose();
         _monitor = null;
         var window = new MainWindow(_settings, _store, _meter, _tray!, _notifications!, _traffic!, _wifi!, _policies!, _usage!, mini, _startupError)
-            { Updater = _updater, InstallUpdate = InstallUpdate };
+            { Updater = _updater, InstallUpdate = InstallUpdate, ShowIsland = ShowIsland };
         MainWindow = window;
         window.Closed += (_, _) => Shutdown();
         window.Show();
+    }
+
+    // Works without the main window, so a computer that starts in the notification area never has to build one for it.
+    private void ShowIsland()
+    {
+        (MainWindow as MainWindow)?.StepAside();
+        if (_island is not null) return;
+        var island = new IslandWindow(_settings, new IslandSource(_settings, _usage!), new()
+        {
+            OpenMain = () => ShowWindow(mini: false),
+            EditQuota = () => { ShowWindow(mini: false); ((MainWindow)MainWindow).ShowQuotaEditor(); },
+            RestoreWifi = RestoreWifi,
+            Hide = () => { _island?.Close(); _tray!.Notify(TextCatalog.Format("TrayHidden")); },
+            Exit = ExitApplication,
+            Save = SaveSettings
+        });
+        // WPF takes the first window for the main one.
+        if (MainWindow == island) MainWindow = null;
+        island.IsVisibleChanged += (_, _) => Watch(island.IsVisible);
+        island.Closed += (_, _) => { _island = null; Watch(false); };
+        _island = island;
+        island.Show();
+    }
+
+    private void Watch(bool watched)
+    {
+        if (_usage!.Watched == watched) return;
+        _usage.Watched = watched;
+        _monitor?.Pace();
+        (MainWindow as MainWindow)?.Pace();
+    }
+
+    private void SaveSettings()
+    {
+        try { _store.Save(_settings); }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { Debug.WriteLine(ex); }
     }
 
     private string? ApplyQuotaAction(Counter counter, QuotaAction action, long bytes)

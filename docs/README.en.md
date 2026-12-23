@@ -50,6 +50,7 @@ The gallery uses the Windows release with a sample counter and refreshes automat
 
 - In **Settings**, XP Classic offers **Olive** and **Silver** and Windows 7 Aero offers **Midnight blue**. Each theme remembers its selected palette.
 - Under **Usage → Network**, set the active network’s display name and color. Clear the display name to use the network’s own name again. The mini panel shows the display name.
+- Choose **Settings → Minimized window → Island (Beta)** to replace the mini panel with a glass island at the top edge of the screen. Click it for the remaining quota, speeds, ping and the busiest applications of the last hour, drag it to the left, middle or right, and right-click it for its options. It leaves the screen during full-screen films, games and presentations. The classic bar stays the default.
 - **Settings → Appearance and notifications** controls mini panel traffic arrows, taskbar quota progress and the notification area badge. Enable the optional alert for network profile changes and choose separate sounds for low quota, reached quota and a saved quota.
 - The quota alert can show the top downloader in the last hour of measured application traffic when recent download data is available.
 

@@ -285,5 +285,13 @@
   "InsightsNetwork": "Réseau",
   "PingTarget": "Temps aller-retour vers un serveur Internet",
   "PingDetail": "Cible {0} ({1}) · réseau local {2}",
-  "InsightsPingTarget": "Cible du ping (adresse IP). Laissez vide pour utiliser le plus rapide entre 1.1.1.1 et 8.8.8.8."
+  "InsightsPingTarget": "Cible du ping (adresse IP). Laissez vide pour utiliser le plus rapide entre 1.1.1.1 et 8.8.8.8.",
+  "MiniStyle": "Fenêtre réduite",
+  "MiniClassic": "Barre classique",
+  "MiniIsland": "Île (Bêta)",
+  "MiniIslandHint": "Une île de verre en haut de l’écran une fois la fenêtre réduite. Cliquez pour l’ouvrir, faites-la glisser pour la déplacer, clic droit pour ses options.",
+  "IslandQuota": "Afficher la barre de quota",
+  "IslandSpeed": "Afficher le débit",
+  "IslandBoth": "Afficher les deux",
+  "IslandDetails": "Tout afficher au survol"
 }

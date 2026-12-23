@@ -285,5 +285,13 @@
   "InsightsNetwork": "网络",
   "PingTarget": "到互联网服务器的往返时间",
   "PingDetail": "目标 {0}（{1}）· 本地网络 {2}",
-  "InsightsPingTarget": "Ping 目标（IP 地址）。留空则使用 1.1.1.1 和 8.8.8.8 中较快的一个。"
+  "InsightsPingTarget": "Ping 目标（IP 地址）。留空则使用 1.1.1.1 和 8.8.8.8 中较快的一个。",
+  "MiniStyle": "最小化窗口",
+  "MiniClassic": "经典小条",
+  "MiniIsland": "玻璃岛（测试版）",
+  "MiniIslandHint": "最小化后停在屏幕顶部的玻璃岛。单击展开，拖动可移动，右键查看选项。",
+  "IslandQuota": "显示配额条",
+  "IslandSpeed": "显示速度",
+  "IslandBoth": "两者都显示",
+  "IslandDetails": "指针悬停时显示全部"
 }

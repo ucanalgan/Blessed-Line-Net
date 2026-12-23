@@ -285,5 +285,13 @@
   "InsightsNetwork": "Red",
   "PingTarget": "Tiempo de ida y vuelta a un servidor de Internet",
   "PingDetail": "Destino {0} ({1}) · red local {2}",
-  "InsightsPingTarget": "Destino de ping (dirección IP). En blanco se usa el más rápido entre 1.1.1.1 y 8.8.8.8."
+  "InsightsPingTarget": "Destino de ping (dirección IP). En blanco se usa el más rápido entre 1.1.1.1 y 8.8.8.8.",
+  "MiniStyle": "Ventana minimizada",
+  "MiniClassic": "Barra clásica",
+  "MiniIsland": "Isla (Beta)",
+  "MiniIslandHint": "Una isla de cristal en la parte superior de la pantalla al minimizar. Haz clic para abrirla, arrástrala para moverla y haz clic derecho para ver sus opciones.",
+  "IslandQuota": "Mostrar la barra de cuota",
+  "IslandSpeed": "Mostrar la velocidad",
+  "IslandBoth": "Mostrar ambas",
+  "IslandDetails": "Mostrar todo al pasar el puntero"
 }

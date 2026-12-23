@@ -121,6 +121,28 @@ try {
     Write-Host 'The presentation preferences survived restart.'
 } finally { Stop-App }
 
+$script:app = Start-Process $path -PassThru
+try {
+    Press SettingsButton
+    if (!(ById ClassicMiniOption).GetCurrentPattern($select).Current.IsSelected) { throw 'The classic bar should stay the default.' }
+    (ById IslandMiniOption).GetCurrentPattern($select).Select()
+    Press MiniButton
+    $own = [System.Windows.Automation.PropertyCondition]::new($ui::ProcessIdProperty, $script:app.Id)
+    $bounds = $null
+    for ($i = 0; $i -lt 40 -and !$bounds; $i++) {
+        Start-Sleep -Milliseconds 100
+        # The island is the only window left, and far lower than the main window.
+        $windows = @($ui::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $own) | Where-Object { !$_.Current.IsOffscreen })
+        if ($windows.Count -eq 1 -and $windows[0].Current.BoundingRectangle.Height -lt 200) { $bounds = $windows[0].Current.BoundingRectangle }
+    }
+    if (!$bounds) { throw 'Minimizing did not replace the main window with the island.' }
+    if ((Saved).MiniStyle -ne 'Island') { throw 'The island choice was not stored.' }
+    # A second start brings the main window back.
+    $null = Start-Process $path -PassThru
+    $null = ById MiniButton
+    Write-Host "The island replaced the minimized window at $bounds and gave way to the main window again."
+} finally { Stop-App }
+
 foreach ($language in @('en', 'ar')) {
     $localized = Saved
     $localized.Language = $language

@@ -41,8 +41,27 @@ public partial class MainWindow
 
     private void ToggleMini(object sender, RoutedEventArgs e) => ShowPanel(!_mini);
 
+    /// <summary>Shows the island in place of the small bar.</summary>
+    internal Action? ShowIsland { get; init; }
+
+    /// <summary>Leaves the screen while the counters go on.</summary>
+    internal void StepAside()
+    {
+        SettingsPopup.IsOpen = QuotaPopup.IsOpen = false;
+        if (_pendingSave) Save();
+        Hide();
+    }
+
+    /// <summary>Takes up the pace that whoever shows the numbers needs.</summary>
+    internal void Pace() => _timer.Interval = IsVisible || _usage.Brisk ? TimeSpan.FromSeconds(1) : TrayMonitor.Interval;
+
     internal void ShowPanel(bool mini)
     {
+        if (mini && _settings.MiniStyle == "Island" && ShowIsland is not null)
+        {
+            ShowIsland();
+            return;
+        }
         if (!_mini && mini)
         {
             _mainLeft = Left;
@@ -206,6 +225,13 @@ public partial class MainWindow
         RefreshPalettes();
         SetTheme();
         UpdateQuota();
+        Save();
+    }
+
+    private void MiniStyleChanged(object sender, RoutedEventArgs e)
+    {
+        if (!_ready) return;
+        _settings.MiniStyle = sender == IslandMiniOption ? "Island" : "Classic";
         Save();
     }
 

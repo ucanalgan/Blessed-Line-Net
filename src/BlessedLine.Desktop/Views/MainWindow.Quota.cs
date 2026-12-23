@@ -369,4 +369,9 @@ public partial class MainWindow
         QuotaPopup.IsOpen = !QuotaPopup.IsOpen;
     }
 
+    /// <summary>The island has no editor of its own; this opens the one here once the window has settled.</summary>
+    internal void ShowQuotaEditor() => Dispatcher.BeginInvoke(() =>
+    {
+        if (IsVisible && !QuotaPopup.IsOpen && QuotaPanel.IsVisible) EditQuota(EditQuotaButton, new());
+    }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 }
