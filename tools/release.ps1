@@ -16,7 +16,15 @@ $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
 
 function Step([string] $text) { Write-Host "`n== $text" -ForegroundColor Cyan }
-function Run([scriptblock] $command, [string] $failure) { & $command; if ($LASTEXITCODE -ne 0) { throw $failure } }
+function Run([scriptblock] $command, [string] $failure, [int] $attempts = 1) {
+    for ($attempt = 1; ; $attempt++) {
+        & $command
+        if ($LASTEXITCODE -eq 0) { return }
+        if ($attempt -ge $attempts) { throw $failure }
+        Write-Host "Olmadı ($attempt/$attempts), 5 saniye sonra yeniden denenecek." -ForegroundColor Yellow
+        Start-Sleep -Seconds 5
+    }
+}
 
 $version = ([xml](Get-Content src/BlessedLine.Desktop/BlessedLine.Desktop.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 if (!$Output) { $Output = Join-Path (Get-Location) "artifacts/release-$version" }
@@ -73,7 +81,8 @@ foreach ($arch in 'x64', 'x86') {
 }
 
 Step 'Kurulum programı'
-Run { & $inno /Qp "/DSource=$(Join-Path $Output 'x64/BlessedLine')" "/O$package" installer/BlessedLine.iss } 'Kurulum programı derlenemedi.'
+# Antivirüs yeni oluşan Setup.exe'yi kısa süre kilitleyebiliyor (EndUpdateResource failed, 110).
+Run { & $inno /Qp "/DSource=$(Join-Path $Output 'x64/BlessedLine')" "/O$package" installer/BlessedLine.iss } 'Kurulum programı derlenemedi.' -attempts 5
 
 $sums = Get-ChildItem $package -File | Where-Object { $_.Extension -in '.7z', '.exe' } | Sort-Object Name | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)" }
 [IO.File]::WriteAllText((Join-Path $package "BlessedLine-$version-SHA256SUMS.txt"), (($sums -join "`n") + "`n"))
