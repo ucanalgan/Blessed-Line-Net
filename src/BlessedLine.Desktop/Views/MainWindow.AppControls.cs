@@ -14,8 +14,7 @@ public partial class MainWindow
     private AppDetailsWindow? _appDetails;
     private WifiInfoWindow? _wifiInfo;
     private InsightsWindow? _insights;
-    private readonly LatencyProbe _latency = new();
-    private bool _pingPending, _quickPolicyPending;
+    private bool _quickPolicyPending;
     private string _sortProperty = nameof(ApplicationRow.Name);
     private ListSortDirection _sortDirection = ListSortDirection.Ascending;
 
@@ -264,27 +263,8 @@ public partial class MainWindow
 
     private async void UpdatePing()
     {
-        if (_quit || _pingPending || !IsVisible || _adapter is null) return;
-        _pingPending = true;
-        var generation = _usage.Generation;
-        var host = _settings.PingHost;
-        var (down, up) = (_usage.DownloadRate, _usage.UploadRate);
-        LatencyProbe.Reading? reading = null;
-        try
-        {
-            var gateway = _adapter.Interface.GetIPProperties().GatewayAddresses.Select(entry => entry.Address)
-                .FirstOrDefault(address => !address.Equals(System.Net.IPAddress.Any) && !address.Equals(System.Net.IPAddress.IPv6Any));
-            reading = await _latency.MeasureAsync(System.Net.IPAddress.TryParse(host, out var custom) ? custom : null, gateway, generation);
-        }
-        catch (NetworkInformationException ex) { System.Diagnostics.Debug.WriteLine(ex); }
-        finally { _pingPending = false; }
-
-        // The network or target may have changed while the answer was on its way.
-        if (reading is null || _quit || _usage.Generation != generation || _settings.PingHost != host) return;
-        _usage.Pings.Add(new(DateTimeOffset.Now, reading.Milliseconds, down, up));
+        if (_quit || !IsVisible || !await _usage.MeasurePingAsync() || _quit) return;
         PingValue.Text = PingHistory.Current(_usage.Pings.Read()) is long ms ? $"{ms:N0} ms" : "—";
-        _usage.PingDetail = T("PingDetail", reading.Target, reading.Tcp ? "TCP 443" : "ICMP",
-            reading.Gateway is long local ? $"{local:N0} ms" : "—");
         PingPanel.ToolTip = MiniPing.ToolTip = T("PingTarget") + "\n" + _usage.PingDetail;
     }
 

@@ -31,6 +31,8 @@ internal sealed class UsageMonitor(WindowStateData settings, AdapterMeter meter)
     private bool _seenUsage;
     private bool _measurementUnavailable;
     private long _eventsLost;
+    private readonly LatencyProbe _latency = new();
+    private bool _pingPending;
     internal UsageHistory History { get; } = new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BlessedLine", "usage.db"));
     internal NetworkProfile? Profile { get; private set; }
@@ -40,6 +42,10 @@ internal sealed class UsageMonitor(WindowStateData settings, AdapterMeter meter)
     internal int Generation { get; private set; }
     internal bool StorageFailed { get; private set; }
     internal bool NearQuota => settings.SavedCounters!.Any(CoversNearQuota);
+    /// <summary>The island is on the screen and shows these numbers.</summary>
+    internal bool Watched { get; set; }
+    /// <summary>Whether the numbers are wanted every second even without the main window.</summary>
+    internal bool Brisk => Watched || NearQuota;
     internal long DownloadRate { get; private set; }
     internal long UploadRate { get; private set; }
     internal PingHistory Pings { get; } = new();
@@ -156,6 +162,30 @@ internal sealed class UsageMonitor(WindowStateData settings, AdapterMeter meter)
         Pings.Clear();
         DownloadRate = UploadRate = 0;
         _seenUsage = false;
+    }
+
+    /// <summary>Times one round trip and adds it to the history. False when there was nothing to add.</summary>
+    internal async Task<bool> MeasurePingAsync()
+    {
+        if (_pingPending || Selected is not { } adapter) return false;
+        _pingPending = true;
+        var (generation, host, down, up) = (Generation, settings.PingHost, DownloadRate, UploadRate);
+        LatencyProbe.Reading reading;
+        try
+        {
+            var gateway = adapter.Interface.GetIPProperties().GatewayAddresses.Select(entry => entry.Address)
+                .FirstOrDefault(address => !address.Equals(System.Net.IPAddress.Any) && !address.Equals(System.Net.IPAddress.IPv6Any));
+            reading = await _latency.MeasureAsync(System.Net.IPAddress.TryParse(host, out var custom) ? custom : null, gateway, generation);
+        }
+        catch (NetworkInformationException ex) { Debug.WriteLine(ex); return false; }
+        finally { _pingPending = false; }
+
+        // The network or target may have changed while the answer was on its way.
+        if (Generation != generation || settings.PingHost != host) return false;
+        Pings.Add(new(DateTimeOffset.Now, reading.Milliseconds, down, up));
+        PingDetail = TextCatalog.Format("PingDetail", reading.Target, reading.Tcp ? "TCP 443" : "ICMP",
+            reading.Gateway is long local ? $"{local:N0} ms" : "—");
+        return true;
     }
 
     internal void RecordApps((string Status, AppTraffic[] Traffic)? reading, bool expected)

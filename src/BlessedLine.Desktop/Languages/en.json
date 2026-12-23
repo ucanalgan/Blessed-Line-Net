@@ -285,5 +285,13 @@
   "InsightsNetwork": "Network",
   "PingTarget": "Round-trip time to an Internet server",
   "PingDetail": "Target {0} ({1}) · local network {2}",
-  "InsightsPingTarget": "Ping destination (IP address). Leave blank to use the faster of 1.1.1.1 and 8.8.8.8."
+  "InsightsPingTarget": "Ping destination (IP address). Leave blank to use the faster of 1.1.1.1 and 8.8.8.8.",
+  "MiniStyle": "Minimized window",
+  "MiniClassic": "Classic bar",
+  "MiniIsland": "Island (Beta)",
+  "MiniIslandHint": "A glass island at the top of the screen while minimized. Click to open it, drag to move it, right-click for its options.",
+  "IslandQuota": "Show the quota bar",
+  "IslandSpeed": "Show the speed",
+  "IslandBoth": "Show both",
+  "IslandDetails": "Show everything under the pointer"
 }

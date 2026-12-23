@@ -199,6 +199,12 @@
                             </WrapPanel>
                             <ComboBox x:Name="PaletteList" Margin="0,5,0,0" SelectionChanged="PaletteChanged"
                                       AutomationProperties.Name="{DynamicResource L_PaletteDefault}"/>
+                            <TextBlock Text="{DynamicResource L_MiniStyle}" FontWeight="Bold" Margin="0,10,0,4"/>
+                            <WrapPanel>
+                                <RadioButton x:Name="ClassicMiniOption" GroupName="MiniStyle" Content="{DynamicResource L_MiniClassic}" Checked="MiniStyleChanged" Margin="0,3,12,3"/>
+                                <RadioButton x:Name="IslandMiniOption" GroupName="MiniStyle" Content="{DynamicResource L_MiniIsland}" Checked="MiniStyleChanged"
+                                             ToolTip="{DynamicResource L_MiniIslandHint}" Margin="0,3"/>
+                            </WrapPanel>
                             <CheckBox x:Name="PinDetails" Content="{DynamicResource L_AppsInMain}" Click="RememberDetails" Margin="0,10,0,4"/>
                             <CheckBox x:Name="StartupCheck" Content="{DynamicResource L_StartWithWindows}" Checked="StartupChanged" Unchecked="StartupChanged" Margin="0,0,0,10"/>
                             <CheckBox x:Name="AutoMeasureCheck" Content="{DynamicResource L_AutoMeasure}" Checked="AutoMeasureChanged" Unchecked="AutoMeasureChanged" Margin="0,0,0,10"/>

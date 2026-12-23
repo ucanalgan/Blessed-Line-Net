@@ -12,6 +12,7 @@ public partial class MainWindow
 
     private void InitializePresentation()
     {
+        (_settings.MiniStyle == "Island" ? IslandMiniOption : ClassicMiniOption).IsChecked = true;
         MiniTrafficCheck.IsChecked = _settings.MiniTrafficIndicators;
         TaskbarQuotaCheck.IsChecked = _settings.TaskbarQuota;
         TrayStatusCheck.IsChecked = _settings.TrayStatus;

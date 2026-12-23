@@ -14,10 +14,12 @@ internal enum IslandMood { Calm, Warning, Full }
 [Flags]
 internal enum CompactView { Quota = 1, Speed = 2, Both = 3 }
 
-internal sealed record IslandReading(long? Down, long? Up, long Used, long? Limit, IslandMood Mood, string Network);
+internal sealed record IslandReading(long? Down, long? Up, long Used, long? Limit, IslandMood Mood, string Network, bool WifiCut);
 
 public partial class IslandView : UserControl
 {
+    /// <summary>Resting, the window covers little more than the pill; only the open panel needs the whole height.</summary>
+    private const double RestHeight = 60, OpenHeight = 560;
     private static readonly Brush[] MoodBrushes =
     [
         Gradient(Color.FromRgb(56, 169, 255), Color.FromRgb(140, 110, 255)),
@@ -34,6 +36,8 @@ public partial class IslandView : UserControl
     private double _restText, _allText, _restWidth, _allWidth;
     private bool _hover, _wordsOld = true, _limited, _details = true, _sorted;
     private CompactView _compact = CompactView.Quota;
+    private IslandReading? _shown;
+    private readonly bool _rightToLeft = TextCatalog.Culture.TextInfo.IsRightToLeft;
 
     internal IslandShape Shape { get; } = new();
     internal IslandBackdrop? Backdrop { get; set; }
@@ -45,14 +49,17 @@ public partial class IslandView : UserControl
         _lines = new IslandGlass.Line[_rows.Length];
         CompactRow.RenderTransform = _rowPlace;
         CompactMore.RenderTransform = _moreSlide;
+        // The glass itself never turns round, only what is written on it.
+        if (_rightToLeft) CompactRow.FlowDirection = PanelClip.FlowDirection = FlowDirection.RightToLeft;
         DownLabel.Text = T("Download");
         UpLabel.Text = T("Upload");
         AppsTitle.Text = T("InsightsHour");
-        MainButton.Content = T("OpenMain");
         FoldButton.ToolTip = T("HideDetails");
         AutomationProperties.SetName(FoldButton, T("HideDetails"));
+        QuotaButton.ToolTip = T("EditQuota");
+        AutomationProperties.SetName(QuotaButton, T("EditQuota"));
         PingText.Text = "";
-        Show(new(null, null, 0, null, IslandMood.Calm, ""));
+        Show(new(null, null, 0, null, IslandMood.Calm, "", false));
         ShowApps([]);
         Fit(1);
     }
@@ -62,12 +69,26 @@ public partial class IslandView : UserControl
     {
         if (_scale == scale) return;
         _scale = scale;
-        _glass = new(Width, Height, scale);
-        Glass.Source = _glass.Picture;
         (_page, _words, _wordsOld) = (null, null, true);
+        Pour();
     }
 
-    internal (int Width, int Height) Dots => (_glass.PixelWidth, _glass.PixelHeight);
+    /// <summary>Makes room for the panel. Only the foot moves, so the pill stays where it is on the screen.</summary>
+    internal void Unfold()
+    {
+        PanelHost.Visibility = Visibility.Visible;
+        if (Height != OpenHeight) { Height = OpenHeight; Pour(); }
+        Shape.Open();
+    }
+
+    private void Pour()
+    {
+        _glass = new(Width, Height, _scale);
+        Glass.Source = _glass.Picture;
+    }
+
+    /// <summary>The whole panel in dots of the screen, whether or not it is open.</summary>
+    internal (int Width, int Height) Dots => (_glass.PixelWidth, (int)Math.Round(OpenHeight * _scale));
 
     internal CompactView Compactness
     {
@@ -84,8 +105,11 @@ public partial class IslandView : UserControl
 
     internal void Show(IslandReading reading)
     {
+        if (reading == _shown) return;
+        _shown = reading;
         var mood = MoodBrushes[(int)reading.Mood];
 
+        MainButton.Content = T(reading.WifiCut ? "RestoreWifi" : "OpenMain");
         CompactDown.Text = "↓ " + Rate(reading.Down);
         CompactUp.Text = "↑ " + Rate(reading.Up);
         DownText.Text = Rate(reading.Down);
@@ -189,7 +213,8 @@ public partial class IslandView : UserControl
         var pill = Shape.Pill(Width / 2);
         var wide = _allWidth > _restWidth + 1 ? Math.Clamp((Shape.Pill(0).Width - _restWidth) / (_allWidth - _restWidth), 0, 1) : 0;
         var text = IslandShape.Mix(_restText, _allText, wide);
-        _rowPlace.X = pill.Left + Math.Max(14, (pill.Width - text) / 2);
+        var margin = Math.Max(14, (pill.Width - text) / 2);
+        _rowPlace.X = _rightToLeft ? pill.Right - margin - CompactRow.DesiredSize.Width : pill.Left + margin;
         _rowPlace.Y = pill.Top + (pill.Height - IslandShape.PillHeight) / 2;
         CompactMore.Opacity = IslandShape.Ease(Math.Clamp((wide - 0.3) / 0.65, 0, 1));
         _moreSlide.X = (1 - wide) * -18;
@@ -238,6 +263,11 @@ public partial class IslandView : UserControl
     internal void Rest()
     {
         Shape.Finish();
+        if (!Shape.IsOpen)
+        {
+            PanelHost.Visibility = Visibility.Collapsed;
+            if (Height != RestHeight) { Height = RestHeight; Pour(); }
+        }
         PlacePill();
         _glass.Draw(Shape, Backdrop, null, null);
         PanelHost.Opacity = Shape.IsOpen ? 1 : 0;
@@ -248,8 +278,11 @@ public partial class IslandView : UserControl
     /// <summary>The same for the picture of the text.</summary>
     internal void WarmUp()
     {
+        if (Shape.IsOpen) return;
         IslandGlass.WarmUp();
+        PanelHost.Visibility = Visibility.Visible;
         Photograph();
+        PanelHost.Visibility = Visibility.Collapsed;
         (_page, _words, _wordsOld) = (null, null, true);
     }
 

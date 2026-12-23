@@ -59,7 +59,7 @@ internal sealed class IslandBackdrop(int width, int height)
     {
         var count = _smallWidth * _smallHeight * 3;
         if (_small.Length != count) (_small, _spare) = (new float[count], new float[count]);
-        Parallel.For(0, _smallHeight, row =>
+        Parallel.For(0, _smallHeight, IslandGlass.Few, row =>
         {
             for (var column = 0; column < _smallWidth; column++)
             {
@@ -87,7 +87,7 @@ internal sealed class IslandBackdrop(int width, int height)
         }
         Brightness = (float)(light / (count / 3) / 255);
 
-        Parallel.For(0, height, y =>
+        Parallel.For(0, height, IslandGlass.Few, y =>
         {
             var down = Math.Clamp((y + 0.5f) / Coarse - 0.5f, 0, _smallHeight - 1.001f);
             var top = (int)down;

@@ -15,6 +15,13 @@ internal sealed class WindowStateData
     public string Theme { get; set; } = "XP";
     public int XpPalette { get; set; }
     public int AeroPalette { get; set; }
+    /// <summary>What the minimized window turns into: the "Classic" bar or the "Island" at the top edge.</summary>
+    public string MiniStyle { get; set; } = "Classic";
+    public Island.CompactView IslandShows { get; set; } = Island.CompactView.Quota;
+    /// <summary>The pointer brings out what the island leaves out.</summary>
+    public bool IslandDetails { get; set; } = true;
+    /// <summary>0 left, 1 middle, 2 right.</summary>
+    public int IslandPlace { get; set; } = 2;
     public bool MiniTrafficIndicators { get; set; } = true;
     public bool TaskbarQuota { get; set; } = true;
     public bool TrayStatus { get; set; } = true;

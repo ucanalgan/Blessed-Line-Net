@@ -246,7 +246,7 @@ public partial class MainWindow : Window
         var reading = visible ? _measurement.Drain() : _policies.MeasureInTray();
         _usage.RecordApps(reading, _settings.AutoMeasureApplications || _policies.HasByteBudgets);
         _usage.Flush(force: false);
-        _timer.Interval = TimeSpan.FromSeconds(IsVisible || _usage.NearQuota ? 1 : _usage.DownloadRate + _usage.UploadRate > 5000 ? 3 : 6);
+        _timer.Interval = TimeSpan.FromSeconds(IsVisible || _usage.Brisk ? 1 : _usage.DownloadRate + _usage.UploadRate > 5000 ? 3 : 6);
         if (!visible) _lastAppSample = null;
         if (visible && reading is { } measurement)
         {
@@ -435,9 +435,7 @@ public partial class MainWindow : Window
         if (_ready && !_quit && !_sessionEnding && !Dispatcher.HasShutdownStarted)
         {
             e.Cancel = true;
-            SettingsPopup.IsOpen = QuotaPopup.IsOpen = false;
-            if (_pendingSave) Save();
-            Hide();
+            StepAside();
             if (_wifiQuota is null) _timer.Interval = TrayMonitor.Interval;
             _tray.Notify(T("TrayHidden"));
             return;

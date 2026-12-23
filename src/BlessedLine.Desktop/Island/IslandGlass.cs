@@ -15,6 +15,8 @@ internal sealed class IslandGlass
 {
     private const float LensWidth = 22, Bend = 0.8f;
     private const int InkRed = 9, InkGreen = 9, InkBlue = 12, Bands = 8;
+    /// <summary>A few threads finish a frame in time; taking every core would be felt by whatever else is running.</summary>
+    internal static readonly ParallelOptions Few = new() { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 1, 4) };
     private readonly int _width, _height;
     private readonly float _scale, _lens;
     private readonly int[] _dots;
@@ -91,7 +93,7 @@ internal sealed class IslandGlass
         else
         {
             var copy = scene;
-            Parallel.For(0, Bands, band => Rows(copy, all, all.Y + all.Height * band / Bands, all.Y + all.Height * (band + 1) / Bands));
+            Parallel.For(0, Bands, Few, band => Rows(copy, all, all.Y + all.Height * band / Bands, all.Y + all.Height * (band + 1) / Bands));
         }
         _picture.WritePixels(all, _dots, _width * 4, all.X, all.Y);
     }

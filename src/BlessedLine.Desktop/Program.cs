@@ -26,9 +26,6 @@ internal static class Program
 
         MemoryBudget.Apply(MemoryBudget.DesktopMiB);
         RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
-        if (args is [Island.IslandTrial.Argument]) { Island.IslandTrial.Run(); return; }
-        if (args is [Island.IslandTrial.MeasureArgument, var report]) { Island.IslandTrial.Measure(report); return; }
-        if (args is [Island.IslandTrial.FramesArgument, var folder]) { Island.IslandTrial.SaveFrames(folder); return; }
         var app = new App();
         app.InitializeComponent();
         app.Run();

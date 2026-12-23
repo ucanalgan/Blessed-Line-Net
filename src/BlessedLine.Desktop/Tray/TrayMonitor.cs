@@ -51,7 +51,9 @@ internal sealed class TrayMonitor : IDisposable
                 return;
             }
 
-            if (++_ticks % 3 == 0 || Interlocked.Exchange(ref _networkChanged, 0) != 0 || _meter.Selected is null)
+            // Every second is only for the numbers on the screen; networks and saving keep their slower pace.
+            var pace = _usage.Watched ? 3 : 1;
+            if (++_ticks % (3 * pace) == 0 || Interlocked.Exchange(ref _networkChanged, 0) != 0 || _meter.Selected is null)
             {
                 var version = _usage.Generation;
                 _meter.Select(AdapterMeter.Preferred(AdapterChoice.Connected(), _settings.AdapterId, pin: _settings.ArmedWifi is not null));
@@ -94,9 +96,9 @@ internal sealed class TrayMonitor : IDisposable
                 TextCatalog.Bytes((long)(sample.Sent / sample.Elapsed.TotalSeconds)) + TextCatalog.Format("PerSecond"),
                 remaining);
 
-            _timer.Interval = TimeSpan.FromSeconds(_usage.NearQuota ? 1 : changed ? 3 : 6);
+            _timer.Interval = TimeSpan.FromSeconds(_usage.Brisk ? 1 : changed ? 3 : 6);
             _dirty |= changed || notify;
-            if (notify || _ticks % 2 == 0) Flush();
+            if (notify || _ticks % (2 * pace) == 0) Flush();
         }
         catch (Exception ex) when (ex is NetworkInformationException or OverflowException)
         {
@@ -106,6 +108,9 @@ internal sealed class TrayMonitor : IDisposable
             Debug.WriteLine(ex);
         }
     }
+
+    /// <summary>Takes up the pace that whoever shows the numbers needs.</summary>
+    internal void Pace() => _timer.Interval = _usage.Brisk ? TimeSpan.FromSeconds(1) : Interval;
 
     // The main window does the same; without it nobody else would start a new daily or monthly quota.
     private void AdvancePeriods()

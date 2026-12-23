@@ -285,5 +285,13 @@
   "InsightsNetwork": "Ağ",
   "PingTarget": "İnternet sunucusuna gidiş dönüş süresi",
   "PingDetail": "Hedef {0} ({1}) · yerel ağ {2}",
-  "InsightsPingTarget": "Ping hedefi (IP adresi). Boş bırakırsan 1.1.1.1 ve 8.8.8.8 arasından hızlı yanıt veren kullanılır."
+  "InsightsPingTarget": "Ping hedefi (IP adresi). Boş bırakırsan 1.1.1.1 ve 8.8.8.8 arasından hızlı yanıt veren kullanılır.",
+  "MiniStyle": "Küçük pencere",
+  "MiniClassic": "Klasik çubuk",
+  "MiniIsland": "Ada (Beta)",
+  "MiniIslandHint": "Küçültünce ekranın üstünde duran cam ada. Tıklayınca açılır, sürükleyince yer değiştirir, sağ tıkla seçenekleri gelir.",
+  "IslandQuota": "Kota çubuğunu göster",
+  "IslandSpeed": "Hızı göster",
+  "IslandBoth": "İkisini de göster",
+  "IslandDetails": "Üzerine gelince tümünü göster"
 }

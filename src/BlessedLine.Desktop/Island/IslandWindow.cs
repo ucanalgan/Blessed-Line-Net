@@ -10,33 +10,39 @@ using System.Windows.Threading;
 
 namespace BlessedLine.Desktop.Island;
 
+/// <summary>What the island asks the rest of BlessedLine to do.</summary>
+internal sealed class IslandActions
+{
+    internal required Action OpenMain { get; init; }
+    internal required Action EditQuota { get; init; }
+    internal required Action RestoreWifi { get; init; }
+    internal required Action Hide { get; init; }
+    internal required Action Exit { get; init; }
+    internal required Action Save { get; init; }
+}
+
 /// <summary>Rests at the top edge of the screen, out of the way of the caption buttons, and pours open into a panel.</summary>
 internal sealed class IslandWindow : Window
 {
+    private readonly WindowStateData _settings;
     private readonly IslandSource _source;
+    private readonly IslandActions _actions;
     private readonly IslandView _view = new();
-    private readonly IslandPreferences _choices = IslandPreferences.Load();
     private readonly DispatcherTimer _behind = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private readonly DispatcherTimer _hover = new() { Interval = TimeSpan.FromMilliseconds(90) };
     private readonly DispatcherTimer _sample = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private Spring _left = new(2.2, 0.72);
     private TimeSpan _last;
-    private bool _animating, _pressed, _dragging, _refreshing;
+    private bool _animating, _pressed, _dragging, _refreshing, _looking, _closed;
     private Point _grip;
     private double _dragLeft, _dragSpeed;
     private int _place, _ticks, _rested;
     private IslandBackdrop? _spare;
-    private bool _looking;
 
-    /// <summary>Seconds since the previous frame and seconds spent preparing this one; only the measuring run listens.</summary>
-    internal event Action<double, double>? FrameDrawn;
-    /// <summary>Lets the measuring run replace the traffic with a steady one.</summary>
-    internal Func<IslandReading, IslandReading> Adjust { get; init; } = reading => reading;
-
-    internal IslandWindow(IslandSource source)
+    internal IslandWindow(WindowStateData settings, IslandSource source, IslandActions actions)
     {
-        _source = source;
+        (_settings, _source, _actions) = (settings, source, actions);
         Title = "BlessedLine";
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
@@ -47,16 +53,17 @@ internal sealed class IslandWindow : Window
         Topmost = true;
         (Width, Height) = (_view.Width, _view.Height);
         Content = _view;
-        FlowDirection = TextCatalog.Culture.TextInfo.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        Language = System.Windows.Markup.XmlLanguage.GetLanguage(TextCatalog.Culture.IetfLanguageTag);
         AutomationProperties.SetName(this, "BlessedLine");
 
-        _place = Math.Clamp(_choices.Place, 0, 2);
-        _view.Compactness = _choices.Compact;
-        _view.Details = _choices.Details;
+        _place = Math.Clamp(settings.IslandPlace, 0, 2);
+        _view.Compactness = Enum.IsDefined(settings.IslandShows) ? settings.IslandShows : CompactView.Quota;
+        _view.Details = settings.IslandDetails;
         // Passing over it on the way elsewhere should not stir it.
         _hover.Tick += (_, _) => { _hover.Stop(); if (_view.Shape.IsOpen) return; _view.Hovering = true; Animate(); };
         _view.FoldButton.Click += (_, _) => Fold();
-        _view.MainButton.Click += (_, _) => { Fold(); OpenMain(); };
+        _view.MainButton.Click += (_, _) => (_source.Read().WifiCut ? _actions.RestoreWifi : _actions.OpenMain)();
+        _view.QuotaButton.Click += (_, _) => _actions.EditQuota();
         _sample.Tick += (_, _) => Sample();
         _behind.Tick += (_, _) => Look();
         Deactivated += (_, _) => Fold();
@@ -64,47 +71,58 @@ internal sealed class IslandWindow : Window
         Loaded += (_, _) =>
         {
             Place(snap: true);
-            Sample();
+            _view.Show(_source.Read());
             _view.Fit(Scale());
             _view.Rest();
             _sample.Start();
-            Dispatcher.BeginInvoke(_view.WarmUp, DispatcherPriority.ApplicationIdle);
+            Dispatcher.BeginInvoke(() => { if (!_closed) _view.WarmUp(); }, DispatcherPriority.ApplicationIdle);
         };
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += ScreenChanged;
-        Closed += (_, _) => Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= ScreenChanged;
-
-        var menu = new ContextMenu();
-        menu.Items.Add(Item("OpenMain", OpenMain));
-        menu.Items.Add(new Separator());
-        // Trial texts; they move to the language files if the island stays.
-        var turkish = TextCatalog.Culture.TwoLetterISOLanguageName == "tr";
-        foreach (var (choice, text) in new[]
-        {
-            (CompactView.Quota, turkish ? "Kota çubuğunu göster" : "Show the quota bar"),
-            (CompactView.Speed, turkish ? "Hızı göster" : "Show the speed"),
-            (CompactView.Both, turkish ? "İkisini de göster" : "Show both")
-        })
-        {
-            var item = new MenuItem { Header = text, IsCheckable = true };
-            item.Click += (_, _) => { _view.Compactness = _choices.Compact = choice; _choices.Save(); Animate(); };
-            menu.Opened += (_, _) => item.IsChecked = _view.Compactness == choice;
-            menu.Items.Add(item);
-        }
-        menu.Items.Add(new Separator());
-        var more = new MenuItem { Header = turkish ? "Üzerine gelince tümünü göster" : "Show everything under the pointer", IsCheckable = true };
-        more.Click += (_, _) => { _view.Details = _choices.Details = !_choices.Details; _choices.Save(); Animate(); };
-        menu.Opened += (_, _) => more.IsChecked = _choices.Details;
-        menu.Items.Add(more);
-        menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Exit", Close));
-        ContextMenu = menu;
+        ContextMenu = BuildMenu();
     }
 
-    private static MenuItem Item(string text, Action action)
+    private ContextMenu BuildMenu()
     {
-        var item = new MenuItem { Header = TextCatalog.Format(text) };
-        item.Click += (_, _) => action();
-        return item;
+        var menu = new ContextMenu { FlowDirection = TextCatalog.Culture.TextInfo.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
+        Add("OpenMain", () => _actions.OpenMain());
+        Add("EditQuota", () => _actions.EditQuota());
+        var restore = Add("RestoreWifi", () => _actions.RestoreWifi());
+        menu.Opened += (_, _) => restore.Visibility = _source.Read().WifiCut ? Visibility.Visible : Visibility.Collapsed;
+        menu.Items.Add(new Separator());
+        foreach (var (choice, text) in new[] { (CompactView.Quota, "IslandQuota"), (CompactView.Speed, "IslandSpeed"), (CompactView.Both, "IslandBoth") })
+            Check(text, () => _view.Compactness == choice, () => _view.Compactness = _settings.IslandShows = choice);
+        menu.Items.Add(new Separator());
+        Check("IslandDetails", () => _view.Details, () => _view.Details = _settings.IslandDetails = !_view.Details);
+        menu.Items.Add(new Separator());
+        Add("HideToTray", () => _actions.Hide());
+        Add("Exit", () => _actions.Exit());
+        return menu;
+
+        MenuItem Add(string text, Action action)
+        {
+            var item = new MenuItem { Header = TextCatalog.Format(text) };
+            item.Click += (_, _) => action();
+            menu.Items.Add(item);
+            return item;
+        }
+
+        void Check(string text, Func<bool> chosen, Action choose)
+        {
+            var item = Add(text, () => { choose(); _actions.Save(); Animate(); });
+            item.IsCheckable = true;
+            menu.Opened += (_, _) => item.IsChecked = chosen();
+        }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _closed = true;
+        _sample.Stop();
+        _behind.Stop();
+        _hover.Stop();
+        CompositionTarget.Rendering -= Frame;
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= ScreenChanged;
+        base.OnClosed(e);
     }
 
     internal void Unfold()
@@ -112,7 +130,7 @@ internal sealed class IslandWindow : Window
         if (_view.Shape.IsOpen) return;
         _hover.Stop();
         _view.Hovering = false;
-if (_view.Backdrop is null)
+        if (_view.Backdrop is null)
         {
             // Opened without the pointer resting on it first, from the keyboard for example.
             var fresh = NewBackdrop();
@@ -121,7 +139,8 @@ if (_view.Backdrop is null)
         }
         else Look();
         _behind.Start();
-        _view.Shape.Open();
+        _view.Unfold();
+        Height = _view.Height;
         _ticks = 0;
         Refresh(apps: true, ping: true);
         Activate();
@@ -138,11 +157,16 @@ if (_view.Backdrop is null)
 
     private void Sample()
     {
-        // Stay out of films, games and presentations.
-        var busy = SHQueryUserNotificationState(out var state) == 0 && state is 2 or 3 or 4;
-        var show = busy && !_view.Shape.IsOpen ? Visibility.Hidden : Visibility.Visible;
-        if (_view.Visibility != show) _view.Visibility = show;
-        _view.Show(Adjust(_source.Read()));
+        // A window that is only invisible would still lie over a game and keep Windows from handing it the screen directly,
+        // so the island really leaves for films, games and presentations.
+        if (SHQueryUserNotificationState(out var state) == 0 && state is 2 or 3 or 4)
+        {
+            if (_view.Shape.IsOpen) Fold();
+            else if (!_animating && IsVisible) { LetGo(); Hide(); }
+            return;
+        }
+        if (!IsVisible) Show();
+        _view.Show(_source.Read());
         // The pictures of the last opening are a few megabytes; hand them back once it has rested a while.
         if (_view.Shape.IsOpen) _rested = 0;
         else if (++_rested == 4) GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
@@ -160,7 +184,8 @@ if (_view.Backdrop is null)
             var answer = ping ? _source.PingAsync() : null;
             if (list is not null)
             {
-                _view.ShowApps(await list);
+                var found = await list;
+                if (_view.Shape.IsOpen) _view.ShowApps(found);
                 if (_view.Shape.Moving) Animate();
             }
             if (answer is not null) _view.ShowPing(await answer);
@@ -186,6 +211,7 @@ if (_view.Backdrop is null)
             var window = Handle();
             var current = _view.Backdrop;
             var changed = await Task.Run(() => next.Capture(left, top, window) && (current is null || !next.Clear.AsSpan().SequenceEqual(current.Clear)));
+            if (_closed || !_view.Shape.IsOpen && !IsMouseOver) return;
             if (!changed || (left, top) != Corner()) { _spare = next; return; }
             (_view.Backdrop, _spare) = (next, current);
             if (!_animating && _view.Shape.IsOpen) _view.Rest();
@@ -196,7 +222,8 @@ if (_view.Backdrop is null)
     // Follows the screen while something moves and stops at rest.
     private void Animate()
     {
-        if (!SystemParameters.ClientAreaAnimation) { _view.Rest(); return; }
+        if (_closed) return;
+        if (!SystemParameters.ClientAreaAnimation) { _left.Snap(); Left = _left.Value; Settle(); return; }
         if (_animating) return;
         _animating = true;
         _last = _clock.Elapsed;
@@ -207,9 +234,7 @@ if (_view.Backdrop is null)
     {
         var seconds = Elapsed();
         if (seconds <= 0) return;
-        var began = _clock.Elapsed;
         _view.Advance(seconds);
-        FrameDrawn?.Invoke(seconds, (_clock.Elapsed - began).TotalSeconds);
         if (!_dragging && !_left.Settled(0.2))
         {
             _left.Step(seconds);
@@ -218,8 +243,21 @@ if (_view.Backdrop is null)
         if (_view.Shape.Moving || _dragging || !_left.Settled(0.2)) return;
         CompositionTarget.Rendering -= Frame;
         _animating = false;
-        if (!_view.Shape.IsOpen && !IsMouseOver) (_view.Backdrop, _spare) = (null, null);
+        Settle();
+    }
+
+    private void Settle()
+    {
+        if (!_view.Shape.IsOpen && !IsMouseOver) LetGo();
         _view.Rest();
+        Height = _view.Height;
+    }
+
+    /// <summary>Drops the pictures of what lies behind; the next pointer or opening takes new ones.</summary>
+    private void LetGo()
+    {
+        if (_view.Backdrop is not null || _spare is not null) _rested = 0;
+        (_view.Backdrop, _spare) = (null, null);
     }
 
     private double Elapsed()
@@ -255,7 +293,7 @@ if (_view.Backdrop is null)
         base.OnMouseLeave(e);
         if (_pressed) return;
         _hover.Stop();
-        if (!_view.Hovering) return;
+        if (!_view.Hovering) { if (!_view.Shape.IsOpen && !_animating) LetGo(); return; }
         _view.Hovering = false;
         Animate();
     }
@@ -280,8 +318,8 @@ if (_view.Backdrop is null)
         // Thrown towards a side, it lands there: left, middle or right.
         var landing = Left + _dragSpeed * 0.18;
         _place = Enumerable.Range(0, 3).MinBy(place => Math.Abs(PlaceLeft(place) - landing));
-        _choices.Place = _place;
-        _choices.Save();
+        _settings.IslandPlace = _place;
+        _actions.Save();
         _view.Backdrop = null;
         _left = new(2.2, 0.72, Left) { Velocity = _dragSpeed, Target = PlaceLeft(_place) };
         _view.Hovering = false;
@@ -295,7 +333,7 @@ if (_view.Backdrop is null)
         else if (e.Key is Key.Enter or Key.Space && !_view.Shape.IsOpen) { Unfold(); e.Handled = true; }
     }
 
-    private void ScreenChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(() => Place(snap: true));
+    private void ScreenChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(() => { if (!_closed) Place(snap: true); });
 
     private void Place(bool snap)
     {
@@ -328,13 +366,7 @@ if (_view.Backdrop is null)
         (_view.Backdrop, _spare) = (null, null);
         _view.Fit(now.DpiScaleX);
         Place(snap: true);
-        _view.Rest();
-    }
-
-    // Shows the window of the BlessedLine that is already running.
-    private static void OpenMain()
-    {
-        if (EventWaitHandle.TryOpenExisting(@"Local\BlessedLine.Restore", out var signal)) using (signal) signal.Set();
+        Settle();
     }
 
     private void HideFromSwitcher()
